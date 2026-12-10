@@ -13,8 +13,9 @@ var dead := false
 var still := false
 var giver := false
 var nm := ""
-var role := "warga"
+var role := "citizen"
 var gid := ""
+var shop := ""
 
 func _ready() -> void:
 	add_to_group("npcs")
@@ -31,6 +32,10 @@ func _ready() -> void:
 		still = true
 		add_to_group("giver")
 		Util.box(self, Vector3(0, 2.3, 0), Vector3(0.3, 0.3, 0.3), Color(1, 0.85, 0.1))
+	if shop != "":
+		still = true
+		add_to_group("shop")
+		Util.box(self, Vector3(0, 2.3, 0), Vector3(0.3, 0.3, 0.3), Color(0.2, 0.9, 0.3))
 	_pick()
 
 func _pick() -> void:
@@ -42,7 +47,7 @@ func _pick() -> void:
 		dir = Vector3(cos(a), 0, sin(a))
 
 func hit(dmg: float, impulse: Vector3) -> void:
-	if dead or giver:
+	if dead or giver or shop != "":
 		return
 	hp -= dmg
 	if hp <= 0.0:
@@ -73,6 +78,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		Util.animate(model, 0.0, 0.0)
 	for c in get_tree().get_nodes_in_group("cars"):
-		if c.linear_velocity.length() > 6.0 and c.global_position.distance_to(global_position) < 2.8:
+		if c.occupied and c.linear_velocity.length() > 6.0 and c.global_position.distance_to(global_position) < 2.8:
 			hit(999.0, c.linear_velocity * 2.5)
 			break

@@ -2,39 +2,77 @@ extends Node3D
 
 const P := 60.0
 const CH := 2
-const A := 3250.0
-const B := 2000.0
 const ROAD := 14.0
-const LM := {
-	"alun": {"n": "Alun-alun Subang", "c": Vector2i(0, 0)},
-	"masjid": {"n": "Masjid Agung", "c": Vector2i(1, 0)},
-	"pendopo": {"n": "Kantor Bupati", "c": Vector2i(-1, 0)},
-	"museum": {"n": "Museum Wisma Karya", "c": Vector2i(-1, 1)},
-	"pasar": {"n": "Pasar Subang", "c": Vector2i(0, -1)},
-	"rs": {"n": "Puskesmas Kota", "c": Vector2i(1, 1)},
-	"terminal": {"n": "Terminal Subang", "c": Vector2i(0, -8)},
-	"teh": {"n": "Kebun Teh Ciater", "c": Vector2i(-6, 22)},
-	"sawah": {"n": "Saung Sawah", "c": Vector2i(14, -12)},
-	"pantura": {"n": "Jalur Pantura", "c": Vector2i(-10, -25)},
+const GROUND := {
+	"D": ["concrete", Color(0.9, 0.92, 0.95)], "O": ["concrete", Color(0.85, 0.84, 0.78)],
+	"H": ["concrete", Color(0.75, 0.78, 0.8)], "I": ["concrete", Color(0.7, 0.7, 0.7)],
+	"A": ["concrete", Color(0.8, 0.8, 0.8)], "b": ["sand", Color.WHITE],
+	"S": ["grass", Color(0.9, 1, 0.9)], "P": ["grass", Color(0.8, 1, 0.8)],
+	"F": ["grass", Color(0.95, 1, 0.85)], "T": ["grass", Color(0.55, 0.75, 0.6)],
+	"M": ["grass", Color(0.5, 0.65, 0.5)], "L": ["grass", Color.WHITE],
 }
 
 var main
 var player
+var W := 80
+var H := 56
+var rows: Array = []
+var hr: Array = []
+var vr: Array = []
+var LM := {}
 var chunks := {}
 var queue: Array = []
-var radius := 2
+var radius := 1
 var t_up := 0.0
-var npc_target := 22
+var npc_target := 20
 var car_target := 8
+var kit_density := 0.25
+var last_safe := Vector3(0, 2, 0)
+var map_tex: ImageTexture
 
-func shape(x: float, z: float) -> float:
-	var th := atan2(z / B, x / A)
-	var n := 1.0 + 0.10 * sin(3.0 * th + 1.0) + 0.06 * sin(5.0 * th + 2.0)
-	return sqrt(x * x / (A * A) + z * z / (B * B)) / n
+func load_map() -> void:
+	var f := FileAccess.open("res://map.json", FileAccess.READ)
+	var d: Dictionary = JSON.parse_string(f.get_as_text())
+	W = int(d["w"])
+	H = int(d["h"])
+	rows = d["rows"]
+	hr = d["hr"]
+	vr = d["vr"]
+	for id in d["lm"]:
+		LM[id] = {"c": Vector2i(int(d["lm"][id][0]), int(d["lm"][id][1]))}
+	var cols := {"~": Color(0.1, 0.3, 0.55), "r": Color(0.2, 0.45, 0.7), "b": Color(0.9, 0.82, 0.55), "D": Color(0.6, 0.6, 0.65), "O": Color(0.7, 0.65, 0.55), "S": Color(0.55, 0.75, 0.5), "H": Color(0.5, 0.55, 0.6), "I": Color(0.45, 0.45, 0.45), "P": Color(0.3, 0.7, 0.3), "F": Color(0.8, 0.78, 0.4), "T": Color(0.2, 0.45, 0.2), "M": Color(0.4, 0.35, 0.3), "A": Color(0.75, 0.75, 0.75), "L": Color(0.4, 0.6, 0.35)}
+	var img := Image.create(W, H, false, Image.FORMAT_RGB8)
+	for y in H:
+		for x in W:
+			var col: Color = cols.get(rows[y][x], Color.BLACK)
+			if hr[y][x] == "1" or vr[y][x] == "1":
+				col = col.lerp(Color(0.12, 0.12, 0.15), 0.55)
+			img.set_pixel(x, y, col)
+	map_tex = ImageTexture.create_from_image(img)
+
+func terrain(i: int, j: int) -> String:
+	var mx := i + W / 2
+	var mz := j + H / 2
+	if mx < 0 or mx >= W or mz < 0 or mz >= H:
+		return "~"
+	return rows[mz][mx]
+
+func _hr(i: int, j: int) -> bool:
+	var mx := i + W / 2
+	var mz := j + H / 2
+	return mx >= 0 and mx < W and mz >= 0 and mz < H and hr[mz][mx] == "1"
+
+func _vr(i: int, j: int) -> bool:
+	var mx := i + W / 2
+	var mz := j + H / 2
+	return mx >= 0 and mx < W and mz >= 0 and mz < H and vr[mz][mx] == "1"
 
 func lm_pos(id: String) -> Vector3:
 	var c: Vector2i = LM[id]["c"]
 	return Vector3(c.x * P, 0, c.y * P)
+
+func start_pos() -> Vector3:
+	return lm_pos("plaza") + Vector3(0, 1.0, 30)
 
 func _lm_at(i: int, j: int) -> String:
 	for id in LM:
@@ -48,6 +86,13 @@ func _ci(v: float) -> int:
 func _ck(x: float, z: float) -> Vector2i:
 	return Vector2i(floori(float(_ci(x)) / CH), floori(float(_ci(z)) / CH))
 
+func clamp_pos(p: Vector3) -> Vector3:
+	var x0 := -(W / 2) * P - 20.0
+	var x1 := (W / 2 - 1) * P + 20.0
+	var z0 := -(H / 2) * P - 20.0
+	var z1 := (H / 2 - 1) * P + 20.0
+	return Vector3(clampf(p.x, x0, x1), p.y, clampf(p.z, z0, z1))
+
 func load_now() -> void:
 	_update_chunks()
 	while not queue.is_empty():
@@ -59,9 +104,9 @@ func start() -> void:
 	load_now()
 	var j := 0
 	for kd in ["sedan", "sport", "truck", "bike"]:
-		spawn_car(kd, Vector3(-16 + j * 12, 1.8, 34), PI / 2)
+		spawn_car(kd, player.global_position + Vector3(-16 + j * 12, 0.8, 4), PI / 2)
 		j += 1
-	for i in 12:
+	for i in 10:
 		_update_actors()
 
 func _process(delta: float) -> void:
@@ -70,10 +115,26 @@ func _process(delta: float) -> void:
 		t_up = 0.4
 		_update_chunks()
 		_update_actors()
+		var b = player.car if player.car else player
+		var p: Vector3 = b.global_position
+		var tt := terrain(_ci(p.x), _ci(p.z))
+		if tt != "~" and tt != "r" and p.y > 0.0 and p.y < 3.0:
+			last_safe = Vector3(p.x, 1.8, p.z)
 	if not queue.is_empty():
 		var k: Vector2i = queue.pop_front()
 		if not chunks.has(k):
 			_gen_chunk(k)
+
+func _chunk_ok(k: Vector2i) -> bool:
+	for a in CH:
+		for b in CH:
+			var i := k.x * CH + a
+			var j := k.y * CH + b
+			var mx := i + W / 2
+			var mz := j + H / 2
+			if mx >= 0 and mx < W and mz >= 0 and mz < H:
+				return true
+	return false
 
 func _update_chunks() -> void:
 	var pc := _ck(player.global_position.x, player.global_position.z)
@@ -81,7 +142,7 @@ func _update_chunks() -> void:
 	for dx in range(-radius, radius + 1):
 		for dz in range(-radius, radius + 1):
 			var k := pc + Vector2i(dx, dz)
-			if shape((k.x * CH + (CH - 1) / 2.0) * P, (k.y * CH + (CH - 1) / 2.0) * P) < 1.25:
+			if _chunk_ok(k):
 				need[k] = true
 				if not chunks.has(k) and not queue.has(k):
 					queue.append(k)
@@ -97,126 +158,171 @@ func _gen_chunk(k: Vector2i) -> void:
 	chunks[k] = node
 	for a in CH:
 		for b in CH:
-			_cell(k.x * CH + a, k.y * CH + b, node)
+			var i := k.x * CH + a
+			var j := k.y * CH + b
+			var mx := i + W / 2
+			var mz := j + H / 2
+			if mx >= 0 and mx < W and mz >= 0 and mz < H:
+				_cell(i, j, node)
 
 func _col(rng: RandomNumberGenerator) -> Color:
 	return Color.from_hsv(rng.randf(), 0.3, 0.9)
 
 func _cell(i: int, j: int, par: Node3D) -> void:
 	var c := Vector3(i * P, 0, j * P)
-	var r := shape(c.x, c.z)
+	var t := terrain(i, j)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(Vector2i(i, j)) + 77
-	var south := c.z > 300.0
-	var gcol := Color(0.3, 0.5, 0.25)
-	if r < 0.35:
-		gcol = Color(0.45, 0.5, 0.4)
-	elif r < 0.65:
-		gcol = Color(0.35, 0.5, 0.3)
-	elif south:
-		gcol = Color(0.15, 0.42, 0.2)
-	Util.box(par, c + Vector3(0, -0.5, 0), Vector3(P, 1, P), gcol, true)
-	if r > 1.0:
-		_forest(c, par, rng, 6)
+	rng.seed = hash(Vector2i(i, j)) + 4242
+	var rh := _hr(i, j)
+	var rv := _vr(i, j)
+	if t == "~" or t == "r":
+		Util.box(par, c + Vector3(0, -0.45, 0), Vector3(P, 0.2, P), Color(0.1, 0.35, 0.6) if t == "~" else Color(0.18, 0.42, 0.65))
+		Util.box(par, c + Vector3(0, -6, 0), Vector3(P, 1, P), Color(0.25, 0.22, 0.18), true)
+		if rh:
+			Util.box(par, c + Vector3(0, 0.0, P / 2), Vector3(P, 0.12, ROAD), Color.WHITE, true, "asphalt", 0.12)
+		if rv:
+			Util.box(par, c + Vector3(P / 2, 0.0, 0), Vector3(ROAD, 0.12, P), Color.WHITE, true, "asphalt", 0.12)
 		return
-	var rc := Color(0.16, 0.16, 0.18)
-	if r < 0.65 or j % 4 == 0:
-		Util.box(par, c + Vector3(0, 0.03, P / 2), Vector3(P, 0.06, ROAD), rc)
-	if r < 0.65 or i % 4 == 0:
-		Util.box(par, c + Vector3(P / 2, 0.035, 0), Vector3(ROAD, 0.06, P), rc)
+	var g: Array = GROUND.get(t, ["grass", Color.WHITE])
+	Util.box(par, c + Vector3(0, -0.5, 0), Vector3(P, 1, P), g[1], true, g[0], 0.1)
+	if rh:
+		Util.box(par, c + Vector3(0, 0.03, P / 2), Vector3(P, 0.06, ROAD), Color.WHITE, false, "asphalt", 0.12)
+	if rv:
+		Util.box(par, c + Vector3(P / 2, 0.035, 0), Vector3(ROAD, 0.06, P), Color.WHITE, false, "asphalt", 0.12)
 	var lid := _lm_at(i, j)
 	if lid != "":
 		_landmark(lid, c, par, rng)
 		return
 	var p := rng.randf()
 	var f := c + Vector3(0, 0, 8)
-	if r < 0.12:
-		if p < 0.35:
-			_tower(c, par, rng, 25.0, 45.0)
-		elif p < 0.75:
-			_house(f, 22.0, 18.0, 6.0, _col(rng), true, par)
-		else:
-			_house(f, 20.0, 16.0, 5.5, _col(rng), false, par)
-	elif r < 0.35:
-		if p < 0.15:
-			_tower(c, par, rng, 12.0, 24.0)
-		elif p < 0.5:
-			_house(f, 22.0, 18.0, 6.0, _col(rng), true, par)
-		else:
-			_house(f, 18.0, 15.0, 5.0, _col(rng), false, par)
-	elif r < 0.65:
-		if p < 0.55:
-			_house(f, 16.0, 14.0, 4.5, _col(rng), false, par)
-		elif p < 0.7:
-			_house(f, 18.0, 15.0, 5.0, _col(rng), true, par)
-		else:
-			_sawah(c, par, rng)
-	elif south:
-		if p < 0.5:
-			_teh(c, par, rng)
-		else:
-			_forest(c, par, rng, 8)
-	else:
-		if p < 0.7:
-			_sawah(c, par, rng)
-		elif p < 0.8:
-			_house(f, 14.0, 12.0, 4.0, _col(rng), false, par)
-		else:
-			_forest(c, par, rng, 4)
+	match t:
+		"D":
+			if rng.randf() < kit_density and _kit(c, par, rng, true):
+				pass
+			elif p < 0.45:
+				_tower(c, par, rng, 25.0, 50.0)
+			elif p < 0.8:
+				_house(f, 22.0, 18.0, 6.0, _col(rng), true, par)
+			else:
+				_house(f, 20.0, 16.0, 5.5, _col(rng), false, par)
+		"O":
+			if rng.randf() < kit_density * 0.5 and _kit(c, par, rng, false):
+				pass
+			elif p < 0.2:
+				_tower(c, par, rng, 12.0, 22.0)
+			elif p < 0.5:
+				_house(f, 22.0, 18.0, 6.0, _col(rng), true, par)
+			else:
+				_house(f, 18.0, 15.0, 5.0, _col(rng), false, par)
+		"S":
+			if p < 0.75:
+				_house(f, 16.0, 14.0, 4.5, _col(rng), false, par)
+			else:
+				_forest(c, par, rng, 4)
+		"H":
+			_warehouse(c, par, rng, true)
+		"I":
+			_warehouse(c, par, rng, false)
+		"P":
+			_park(c, par, rng)
+		"F":
+			_field(c, par, rng)
+		"T":
+			_forest(c, par, rng, 9)
+		"L":
+			_forest(c, par, rng, 2)
+		"M":
+			_mountain(c, par, rng)
+		"b":
+			if rng.randf() < 0.4:
+				var u := c + Vector3(rng.randf_range(-15, 15), 0, rng.randf_range(-15, 5))
+				Util.box(par, u + Vector3(0, 1.3, 0), Vector3(0.2, 2.6, 0.2), Color(0.8, 0.8, 0.8))
+				Util.box(par, u + Vector3(0, 2.7, 0), Vector3(3, 0.3, 3), Color.from_hsv(rng.randf(), 0.8, 0.95))
+		"A":
+			Util.box(par, c + Vector3(0, 0.1, 0), Vector3(P - 6, 0.04, 2.5), Color(0.95, 0.95, 0.95))
 
-func _house(c: Vector3, W: float, D: float, h: float, col: Color, shop: bool, par: Node3D) -> void:
+func _house(c: Vector3, W_: float, D: float, h: float, col: Color, shop: bool, par: Node3D) -> void:
 	var t := 0.5
-	Util.box(par, c + Vector3(0, 0.1, 0), Vector3(W - 1, 0.06, D - 1), Color(0.55, 0.4, 0.25))
-	Util.box(par, c + Vector3(0, h / 2, -D / 2), Vector3(W, h, t), col, true)
-	Util.box(par, c + Vector3(-W / 2, h / 2, 0), Vector3(t, h, D), col, true)
-	Util.box(par, c + Vector3(W / 2, h / 2, 0), Vector3(t, h, D), col, true)
-	Util.box(par, c + Vector3(0, h + 0.2, 0), Vector3(W + 1, 0.4, D + 1), Color(0.55, 0.25, 0.2), true)
+	Util.box(par, c + Vector3(0, 0.1, 0), Vector3(W_ - 1, 0.06, D - 1), Color.WHITE, false, "wood", 0.3)
+	Util.box(par, c + Vector3(0, h / 2, -D / 2), Vector3(W_, h, t), col, true, "plaster", 0.2)
+	Util.box(par, c + Vector3(-W_ / 2, h / 2, 0), Vector3(t, h, D), col, true, "plaster", 0.2)
+	Util.box(par, c + Vector3(W_ / 2, h / 2, 0), Vector3(t, h, D), col, true, "plaster", 0.2)
+	Util.box(par, c + Vector3(0, h + 0.2, 0), Vector3(W_ + 1, 0.4, D + 1), Color(1, 0.8, 0.75), true, "roof", 0.25)
 	var gap := 3.0
-	var side := (W - gap) / 2.0
-	Util.box(par, c + Vector3(-gap / 2 - side / 2, h / 2, D / 2), Vector3(side, h, t), col, true)
-	Util.box(par, c + Vector3(gap / 2 + side / 2, h / 2, D / 2), Vector3(side, h, t), col, true)
-	Util.box(par, c + Vector3(0, 3.4 + (h - 3.4) / 2, D / 2), Vector3(gap, h - 3.4, t), col, true)
+	var side := (W_ - gap) / 2.0
+	Util.box(par, c + Vector3(-gap / 2 - side / 2, h / 2, D / 2), Vector3(side, h, t), col, true, "plaster", 0.2)
+	Util.box(par, c + Vector3(gap / 2 + side / 2, h / 2, D / 2), Vector3(side, h, t), col, true, "plaster", 0.2)
+	Util.box(par, c + Vector3(0, 3.4 + (h - 3.4) / 2, D / 2), Vector3(gap, h - 3.4, t), col, true, "plaster", 0.2)
 	var d := Node3D.new()
 	d.set_script(load("res://door.gd"))
 	par.add_child(d)
 	d.position = c + Vector3(-gap / 2, 0, D / 2)
 	d.add_to_group("doors")
 	Util.box(d, Vector3(gap / 2, 1.7, 0), Vector3(gap, 3.4, 0.2), Color(0.4, 0.25, 0.12), true)
+	var glass := Color(0.55, 0.75, 0.9)
+	for sx in [-1.0, 1.0]:
+		Util.box(par, c + Vector3(sx * (gap / 2 + side / 2), 2.0, D / 2 + 0.28), Vector3(side * 0.5, 1.3, 0.1), glass)
+		Util.box(par, c + Vector3(sx * (W_ / 2 + 0.28), 2.0, 0), Vector3(0.1, 1.3, D * 0.4), glass)
 	Util.box(par, c + Vector3(0, 3.9, D / 2 + 0.3), Vector3(5, 0.8, 0.2), Color(0.9, 0.3, 0.2) if shop else Color(0.3, 0.5, 0.9))
 	if shop:
-		Util.box(par, c + Vector3(-W * 0.2, 0.6, -D * 0.1), Vector3(W * 0.4, 1.2, 1.2), Color(0.5, 0.35, 0.2), true)
-		Util.box(par, c + Vector3(0, 1.1, -D / 2 + 1.0), Vector3(W - 4, 2.2, 0.8), Color(0.8, 0.8, 0.3), true)
+		Util.box(par, c + Vector3(-W_ * 0.2, 0.6, -D * 0.1), Vector3(W_ * 0.4, 1.2, 1.2), Color(0.5, 0.35, 0.2), true)
+		Util.box(par, c + Vector3(0, 1.1, -D / 2 + 1.0), Vector3(W_ - 4, 2.2, 0.8), Color(0.8, 0.8, 0.3), true)
 	else:
-		Util.box(par, c + Vector3(-W * 0.3, 0.4, -D * 0.25), Vector3(3, 0.6, 2), Color(0.8, 0.3, 0.3), true)
-		Util.box(par, c + Vector3(W * 0.2, 0.5, -D * 0.1), Vector3(2.2, 0.8, 2.2), Color(0.5, 0.35, 0.2), true)
+		Util.box(par, c + Vector3(-W_ * 0.3, 0.4, -D * 0.25), Vector3(3, 0.6, 2), Color(0.8, 0.3, 0.3), true)
+		Util.box(par, c + Vector3(W_ * 0.2, 0.5, -D * 0.1), Vector3(2.2, 0.8, 2.2), Color(0.5, 0.35, 0.2), true)
 
 func _tower(c: Vector3, par: Node3D, rng: RandomNumberGenerator, h0: float, h1: float) -> void:
 	var hgt := rng.randf_range(h0, h1)
 	var w := rng.randf_range(16.0, 24.0)
-	Util.box(par, c + Vector3(0, hgt / 2, 0), Vector3(w, hgt, w), Color.from_hsv(rng.randf_range(0.5, 0.65), 0.2, rng.randf_range(0.5, 0.8)), true)
-	var y := 4.0
-	while y < hgt:
-		Util.box(par, c + Vector3(0, y, w / 2 + 0.05), Vector3(w * 0.8, 1.2, 0.1), Color(0.6, 0.8, 1.0))
-		Util.box(par, c + Vector3(0, y, -w / 2 - 0.05), Vector3(w * 0.8, 1.2, 0.1), Color(0.6, 0.8, 1.0))
-		y += 5.0
+	Util.box(par, c + Vector3(0, hgt / 2, 0), Vector3(w, hgt, w), Color.from_hsv(rng.randf_range(0.5, 0.65), 0.15, rng.randf_range(0.8, 1.0)), true, "facade", 0.1)
 
-func _sawah(c: Vector3, par: Node3D, rng: RandomNumberGenerator) -> void:
-	var col := Color(0.5, 0.75, 0.2).lerp(Color(0.85, 0.78, 0.3), rng.randf())
-	Util.box(par, c + Vector3(0, 0.04, 0), Vector3(P - 10, 0.08, P - 10), col)
+func _kit(c: Vector3, par: Node3D, rng: RandomNumberGenerator, big: bool) -> bool:
+	var nm := "Building_Small_1"
+	if big:
+		var r := rng.randf()
+		if r < 0.3:
+			nm = "Building_Large_2"
+		elif r < 0.65:
+			nm = "Building_Medium_2_001"
+	return Util.kit(par, nm, c + Vector3(0, 0, 4), 0.0)
+
+func _warehouse(c: Vector3, par: Node3D, rng: RandomNumberGenerator, port: bool) -> void:
+	var w := rng.randf_range(34.0, 44.0)
+	var d := rng.randf_range(20.0, 28.0)
+	Util.box(par, c + Vector3(0, 5, -6), Vector3(w, 10, d), Color.from_hsv(rng.randf_range(0.5, 0.62), 0.25, 0.8), true, "plaster", 0.15)
+	Util.box(par, c + Vector3(0, 10.3, -6), Vector3(w + 1, 0.6, d + 1), Color(0.35, 0.37, 0.4), true)
+	Util.box(par, c + Vector3(0, 3, -6 + d / 2 + 0.05), Vector3(8, 6, 0.2), Color(0.3, 0.3, 0.35))
+	for k in (4 if port else 2):
+		Util.box(par, c + Vector3(-18 + k * 9.0, 1.3, 19.0), Vector3(8, 2.6, 2.4), Color.from_hsv(rng.randf(), 0.7, 0.8), true)
+	if not port and rng.randf() < 0.3:
+		Util.box(par, c + Vector3(18, 15, -10), Vector3(3, 30, 3), Color(0.5, 0.5, 0.5), true)
+
+func _park(c: Vector3, par: Node3D, rng: RandomNumberGenerator) -> void:
+	Util.box(par, c + Vector3(0, 0.08, 0), Vector3(P - 8, 0.06, P - 8), Color(0.75, 1, 0.75), false, "grass", 0.1)
+	Util.box(par, c + Vector3(0, 0.12, 0), Vector3(3, 0.04, P - 8), Color(0.8, 0.75, 0.65))
+	Util.box(par, c + Vector3(4, 0.5, 6), Vector3(3, 0.5, 0.8), Color(0.5, 0.35, 0.2), true)
+	_forest(c, par, rng, 6)
+
+func _field(c: Vector3, par: Node3D, rng: RandomNumberGenerator) -> void:
+	var pal := [Color(0.8, 1.0, 0.6), Color(1.0, 0.92, 0.5), Color(0.75, 0.6, 0.45)]
+	Util.box(par, c + Vector3(0, 0.04, 0), Vector3(P - 10, 0.08, P - 10), pal[rng.randi() % 3], false, "paddy", 0.1)
 	Util.box(par, c + Vector3(0, 0.08, -12), Vector3(P - 10, 0.1, 0.8), Color(0.4, 0.3, 0.15))
 	Util.box(par, c + Vector3(0, 0.08, 12), Vector3(P - 10, 0.1, 0.8), Color(0.4, 0.3, 0.15))
-
-func _teh(c: Vector3, par: Node3D, rng: RandomNumberGenerator) -> void:
-	Util.box(par, c + Vector3(0, 0.04, 0), Vector3(P - 6, 0.08, P - 6), Color(0.1, 0.45, 0.15))
-	for k in range(-2, 3):
-		Util.box(par, c + Vector3(0, 0.4, k * 10.0), Vector3(P - 12, 0.7, 1.6), Color(0.12, 0.58, 0.2))
-	_forest(c, par, rng, 2)
+	if rng.randf() < 0.2:
+		Util.box(par, c + Vector3(10, 1.0, 0), Vector3(3, 2, 3), Color(0.85, 0.7, 0.3), true)
 
 func _forest(c: Vector3, par: Node3D, rng: RandomNumberGenerator, n: int) -> void:
 	for t in n:
 		var p := c + Vector3(rng.randf_range(-24, 24), 0, rng.randf_range(-24, 24))
 		Util.box(par, p + Vector3(0, 2, 0), Vector3(0.9, 4, 0.9), Color(0.35, 0.22, 0.1), true)
 		Util.box(par, p + Vector3(0, 5.5, 0), Vector3(3.5, 3.5, 3.5), Color(0.1, 0.45, 0.15), true)
+
+func _mountain(c: Vector3, par: Node3D, rng: RandomNumberGenerator) -> void:
+	var h1 := rng.randf_range(10.0, 16.0)
+	var h2 := rng.randf_range(8.0, 14.0)
+	Util.box(par, c + Vector3(0, h1 / 2, 0), Vector3(P - 4, h1, P - 4), Color(0.6, 0.55, 0.45), true, "concrete", 0.1)
+	Util.box(par, c + Vector3(rng.randf_range(-4, 4), h1 + h2 / 2, rng.randf_range(-4, 4)), Vector3(38, h2, 38), Color(0.5, 0.6, 0.45), true, "grass", 0.1)
+	Util.box(par, c + Vector3(0, h1 + h2 + 4, 0), Vector3(20, 8, 20), Color(0.88, 0.9, 0.92), true)
 
 func _pavilion(c: Vector3, par: Node3D, w: float, d: float, col: Color) -> void:
 	Util.box(par, c + Vector3(0, 0.1, 0), Vector3(w, 0.2, d), Color(0.7, 0.7, 0.65))
@@ -225,77 +331,105 @@ func _pavilion(c: Vector3, par: Node3D, w: float, d: float, col: Color) -> void:
 			Util.box(par, c + Vector3(sx * (w / 2 - 1), 2.5, sz * (d / 2 - 1)), Vector3(0.8, 5, 0.8), Color(0.8, 0.8, 0.75), true)
 	Util.box(par, c + Vector3(0, 5.3, 0), Vector3(w + 2, 0.6, d + 2), col, true)
 
+func _npc_at(par: Node3D, pos: Vector3, nm: String, shirt: Color, gid := "", shopid := "") -> Node:
+	var n = load("res://npc.gd").new()
+	n.main = main
+	n.gid = gid
+	n.giver = gid != ""
+	n.shop = shopid
+	n.nm = nm
+	n.shirt = shirt
+	par.add_child(n)
+	n.position = pos
+	return n
+
 func _landmark(id: String, c: Vector3, par: Node3D, rng: RandomNumberGenerator) -> void:
 	var lb := Label3D.new()
-	lb.text = LM[id]["n"]
+	lb.text = Lang.t("lm_" + id)
 	lb.font_size = 64
 	lb.pixel_size = 0.04
 	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lb.modulate = Color(1, 1, 0.6)
 	lb.outline_size = 16
 	lb.position = c + Vector3(0, 18, 0)
+	lb.set_meta("id", id)
+	lb.add_to_group("lm_labels")
 	par.add_child(lb)
+	var f := c + Vector3(0, 0, 8)
 	var gz := 10.0
 	match id:
-		"alun":
-			Util.box(par, c + Vector3(0, 0.08, 0), Vector3(44, 0.1, 44), Color(0.25, 0.65, 0.25))
-			Util.box(par, c + Vector3(0, 0.6, -14), Vector3(10, 1.2, 5), Color(0.6, 0.4, 0.3), true)
-			Util.box(par, c + Vector3(15, 6, 15), Vector3(0.3, 12, 0.3), Color(0.8, 0.8, 0.8), true)
-			Util.box(par, c + Vector3(16.2, 11, 15), Vector3(2, 0.7, 0.1), Color(0.9, 0.1, 0.1))
-			Util.box(par, c + Vector3(16.2, 10.3, 15), Vector3(2, 0.7, 0.1), Color.WHITE)
+		"plaza":
+			Util.box(par, c + Vector3(0, 0.08, 0), Vector3(44, 0.1, 44), Color(0.8, 1, 0.8), false, "grass", 0.1)
+			Util.box(par, c + Vector3(0, 0.4, -6), Vector3(9, 0.8, 9), Color(0.85, 0.85, 0.85), true)
+			Util.box(par, c + Vector3(0, 0.9, -6), Vector3(7, 0.6, 7), Color(0.25, 0.55, 0.85))
+			Util.box(par, c + Vector3(0, 2.5, -6), Vector3(1, 3, 1), Color(0.85, 0.85, 0.85), true)
 			_forest(c + Vector3(-12, 0, 8), par, rng, 3)
-		"masjid":
-			Util.box(par, c + Vector3(0, 0.3, 0), Vector3(40, 0.6, 40), Color(0.85, 0.85, 0.8))
-			Util.box(par, c + Vector3(0, 5, -4), Vector3(20, 9, 14), Color(0.97, 0.97, 0.95), true)
-			Util.box(par, c + Vector3(0, 11.5, -4), Vector3(10, 4, 10), Color(0.1, 0.6, 0.4), true)
-			Util.box(par, c + Vector3(-13, 14, -12), Vector3(2.5, 28, 2.5), Color(0.97, 0.97, 0.95), true)
-			Util.box(par, c + Vector3(-13, 29, -12), Vector3(3.5, 2, 3.5), Color(0.1, 0.6, 0.4), true)
-			gz = 12.0
-		"pendopo":
-			_pavilion(c + Vector3(0, 0, -4), par, 32.0, 16.0, Color(0.45, 0.28, 0.15))
-		"museum":
-			_house(c + Vector3(0, 0, 6), 26.0, 16.0, 7.0, Color(0.96, 0.96, 0.9), false, par)
-			gz = 18.0
-		"rs":
+		"cityhall":
+			_house(c + Vector3(0, 0, 4), 30.0, 18.0, 9.0, Color(0.92, 0.9, 0.82), false, par)
+			for k in 4:
+				Util.box(par, c + Vector3(-9 + k * 6.0, 4, 14.5), Vector3(0.9, 8, 0.9), Color(0.95, 0.95, 0.92), true)
+			gz = 20.0
+		"gunshop":
+			_house(f, 22.0, 16.0, 5.5, Color(0.35, 0.42, 0.35), true, par)
+			Util.box(par, f + Vector3(0, 2.2, -7.2), Vector3(14, 0.2, 0.5), Color(0.15, 0.15, 0.15))
+			for k in 5:
+				Util.box(par, f + Vector3(-6 + k * 3.0, 2.5, -7.2), Vector3(1.4, 0.3, 0.2), Color(0.05, 0.05, 0.05))
+			_npc_at(par, f + Vector3(2.0, 1.0, -2.5), "Dex", Color(0.8, 0.2, 0.2), "", "gunshop")
+			return
+		"garage":
+			_house(f, 24.0, 18.0, 6.0, Color(0.3, 0.32, 0.38), true, par)
+			Util.box(par, f + Vector3(4, 0.25, -3), Vector3(5, 0.5, 3), Color(0.9, 0.7, 0.1), true)
+			_npc_at(par, f + Vector3(2.0, 1.0, -3.0), "Mack", Color(0.9, 0.5, 0.1), "", "garage")
+			return
+		"hospital":
 			_house(c + Vector3(0, 0, 6), 26.0, 16.0, 7.0, Color(0.95, 0.97, 1.0), false, par)
 			Util.box(par, c + Vector3(0, 8.5, 14.3), Vector3(4, 1.2, 0.2), Color(0.9, 0.1, 0.1))
 			Util.box(par, c + Vector3(0, 8.5, 14.3), Vector3(1.2, 4, 0.2), Color(0.9, 0.1, 0.1))
 			gz = 18.0
-		"pasar":
-			Util.box(par, c + Vector3(0, 0.08, -2), Vector3(44, 0.1, 36), Color(0.55, 0.55, 0.5))
-			_pavilion(c + Vector3(0, 0, -4), par, 42.0, 28.0, Color(0.6, 0.3, 0.2))
-			for k in 8:
-				Util.box(par, c + Vector3(-16 + (k % 4) * 10.0, 0.6, -10 + (k / 4) * 8.0), Vector3(3, 1.2, 2), _col(rng), true)
-		"terminal":
-			Util.box(par, c + Vector3(0, 0.07, 0), Vector3(46, 0.1, 40), Color(0.2, 0.2, 0.22))
-			_pavilion(c + Vector3(0, 0, -10), par, 40.0, 14.0, Color(0.2, 0.4, 0.7))
-			Util.box(par, c + Vector3(-8, 0.4, -10), Vector3(6, 0.8, 1), Color(0.5, 0.35, 0.2), true)
-		"teh":
-			_teh(c, par, rng)
-			_pavilion(c + Vector3(0, 0, -6), par, 8.0, 8.0, Color(0.5, 0.3, 0.15))
-		"sawah":
-			_sawah(c, par, rng)
-			Util.box(par, c + Vector3(0, 0.6, -6), Vector3(5, 1.2, 5), Color(0.6, 0.45, 0.25), true)
-			_pavilion(c + Vector3(0, 0, -6), par, 6.0, 6.0, Color(0.7, 0.6, 0.3))
-		"pantura":
-			Util.box(par, c + Vector3(0, 0.6, -8), Vector3(8, 1.2, 2), Color(0.6, 0.4, 0.3), true)
-			Util.box(par, c + Vector3(0, 2.5, -8), Vector3(10, 0.4, 5), Color(0.8, 0.3, 0.2), true)
-	var g = load("res://npc.gd").new()
-	g.main = main
-	g.giver = true
-	g.gid = id
-	g.nm = Dlg.pick_name()
-	g.shirt = Color(1, 0.85, 0.1)
-	par.add_child(g)
-	g.position = c + Vector3(3, 1.0, gz)
+		"harbor":
+			_warehouse(c, par, rng, true)
+			Util.box(par, c + Vector3(0, 0.3, -38), Vector3(6, 0.5, 32), Color(0.5, 0.38, 0.25), true)
+			Util.box(par, c + Vector3(16, 12, 14), Vector3(2, 24, 2), Color(0.9, 0.7, 0.1), true)
+			Util.box(par, c + Vector3(8, 24, 14), Vector3(18, 2, 2), Color(0.9, 0.7, 0.1), true)
+		"lighthouse":
+			Util.box(par, c + Vector3(0, 4, -4), Vector3(7, 8, 7), Color(0.95, 0.95, 0.95), true)
+			Util.box(par, c + Vector3(0, 12, -4), Vector3(6, 8, 6), Color(0.85, 0.15, 0.15), true)
+			Util.box(par, c + Vector3(0, 20, -4), Vector3(5, 8, 5), Color(0.95, 0.95, 0.95), true)
+			Util.box(par, c + Vector3(0, 25.5, -4), Vector3(5, 3, 5), Color(1, 0.95, 0.5))
+			Util.box(par, c + Vector3(0, 27.5, -4), Vector3(6.5, 1, 6.5), Color(0.2, 0.2, 0.25), true)
+		"beach":
+			for k in 4:
+				var u := c + Vector3(-15 + k * 10.0, 0, rng.randf_range(-8, 6))
+				Util.box(par, u + Vector3(0, 1.3, 0), Vector3(0.2, 2.6, 0.2), Color(0.8, 0.8, 0.8))
+				Util.box(par, u + Vector3(0, 2.7, 0), Vector3(3.2, 0.3, 3.2), Color.from_hsv(rng.randf(), 0.8, 0.95))
+			Util.box(par, c + Vector3(14, 2.5, -14), Vector3(5, 3, 5), Color(0.9, 0.9, 0.85), true)
+			Util.box(par, c + Vector3(14, 4.3, -14), Vector3(6, 0.5, 6), Color(0.85, 0.2, 0.2), true)
+		"steelyard":
+			_warehouse(c, par, rng, false)
+			Util.box(par, c + Vector3(-18, 17, -10), Vector3(4, 34, 4), Color(0.45, 0.45, 0.48), true)
+		"farm":
+			Util.box(par, c + Vector3(-8, 4, -8), Vector3(20, 8, 14), Color(0.7, 0.15, 0.12), true)
+			Util.box(par, c + Vector3(-8, 8.6, -8), Vector3(22, 1.2, 16), Color(0.3, 0.2, 0.15), true)
+			Util.box(par, c + Vector3(12, 7, -8), Vector3(5, 14, 5), Color(0.75, 0.75, 0.78), true)
+			_field(c + Vector3(0, 0, 0), par, rng)
+		"airfield":
+			Util.box(par, c + Vector3(0, 0.1, 0), Vector3(P - 2, 0.06, P - 2), Color(0.8, 0.8, 0.8), false, "concrete", 0.1)
+			_warehouse(c + Vector3(-10, 0, -14), par, rng, false)
+			Util.box(par, c + Vector3(18, 7, 4), Vector3(6, 14, 6), Color(0.9, 0.9, 0.92), true)
+			Util.box(par, c + Vector3(18, 15, 4), Vector3(8, 2.5, 8), Color(0.3, 0.55, 0.7), true)
+		"observatory":
+			Util.box(par, c + Vector3(0, 3, -6), Vector3(12, 6, 12), Color(0.9, 0.9, 0.92), true, "plaster", 0.2)
+			Util.box(par, c + Vector3(0, 8, -6), Vector3(9, 4, 9), Color(0.75, 0.78, 0.85), true)
+	_npc_at(par, c + Vector3(3, 1.0, gz), Dlg.pick_name(), Color(1, 0.85, 0.1), id)
 
-func spawn_car(kind: String, pos: Vector3, yaw: float) -> void:
+func spawn_car(kind: String, pos: Vector3, yaw: float):
 	var c = load("res://car.gd").new()
 	c.setup(kind, Color.from_hsv(randf(), 0.7, 0.85))
 	add_child(c)
 	c.position = pos
 	c.rotation.y = yaw
 	c.add_to_group("cars")
+	return c
 
 func spawn_npc(pos: Vector3) -> void:
 	var n = load("res://npc.gd").new()
@@ -303,7 +437,7 @@ func spawn_npc(pos: Vector3) -> void:
 	n.shirt = Color.from_hsv(randf(), 0.6, 0.8)
 	n.pants = Color.from_hsv(randf(), 0.4, 0.4)
 	n.nm = Dlg.pick_name()
-	n.role = Dlg.pick_role(pos.z < -600.0 and shape(pos.x, pos.z) > 0.5)
+	n.role = Dlg.pick_role(terrain(_ci(pos.x), _ci(pos.z)) == "F")
 	add_child(n)
 	n.position = pos
 
@@ -315,13 +449,18 @@ func road_pos(center: Vector3, rmin: float, rmax: float):
 		var z := center.z + sin(a) * d
 		var i := _ci(x)
 		var j := _ci(z)
-		var r := shape(i * P, j * P)
-		if r >= 1.0 or not chunks.has(_ck(x, z)):
+		var tt := terrain(i, j)
+		if tt == "~" or tt == "r" or tt == "M" or not chunks.has(_ck(x, z)):
 			continue
-		if r < 0.65 or j % 4 == 0:
-			return {"pos": Vector3(x, 1.4, j * P + P / 2 + randf_range(-3, 3)), "yaw": PI / 2}
-		if i % 4 == 0:
-			return {"pos": Vector3(i * P + P / 2 + randf_range(-3, 3), 1.4, z), "yaw": 0.0}
+		var hor := _hr(i, j)
+		var ver := _vr(i, j)
+		var s := 1.0 if randf() < 0.5 else -1.0
+		if hor and (not ver or randf() < 0.5):
+			var lane := j * P + P / 2 - 3.5 * s
+			return {"pos": Vector3(x, 1.4, lane), "yaw": -s * PI / 2, "dir": Vector3(s, 0, 0), "lane": lane}
+		if ver:
+			var lane2 := i * P + P / 2 + 3.5 * s
+			return {"pos": Vector3(lane2, 1.4, z), "yaw": PI if s > 0 else 0.0, "dir": Vector3(0, 0, s), "lane": lane2}
 	return null
 
 func _update_actors() -> void:
@@ -329,7 +468,7 @@ func _update_actors() -> void:
 	var lim := radius * P * CH * 0.9
 	var nc := 0
 	for n in get_tree().get_nodes_in_group("npcs"):
-		if n.giver:
+		if n.giver or n.shop != "":
 			continue
 		if n.global_position.distance_to(pp) > lim:
 			n.queue_free()
@@ -355,5 +494,8 @@ func _update_actors() -> void:
 		tries += 1
 		var rp = road_pos(pp, 40.0, lim * 0.8)
 		if rp:
-			spawn_car(["sedan", "sport", "truck", "bike"].pick_random(), rp["pos"] + Vector3(0, 0.4, 0), rp["yaw"])
+			var cr = spawn_car(["sedan", "sport", "truck", "bike"].pick_random(), rp["pos"] + Vector3(0, 0.4, 0), rp["yaw"])
+			cr.ai = true
+			cr.ai_dir = rp["dir"]
+			cr.ai_lane = rp["lane"]
 			cc += 1

@@ -66,7 +66,11 @@ func _process(delta: float) -> void:
 	if ui.consume("phone"):
 		ui.toggle_phone()
 	if ui.consume("weapon"):
-		next_weapon()
+		if car:
+			main.sfx.play("horn")
+		else:
+			next_weapon()
+	ui.in_car = car != null
 	if ui.consume("enter") and not ui.ui_blocked:
 		_interact()
 	if ui.is_held("fire") and not car and cooldown <= 0.0 and not ui.ui_blocked:
@@ -76,15 +80,17 @@ func _process(delta: float) -> void:
 
 func _prompt() -> void:
 	if car:
-		ui.prompt = "Keluar kendaraan"
+		ui.prompt = Lang.t("p_exit")
 	elif _nearest("giver", 3.2):
-		ui.prompt = "Bicara"
+		ui.prompt = Lang.t("p_talk")
+	elif _nearest("shop", 4.0):
+		ui.prompt = Lang.t("p_shop")
 	elif _nearest("doors", 3.5):
-		ui.prompt = "Buka/tutup pintu"
+		ui.prompt = Lang.t("p_door")
 	elif _nearest("cars", 4.5):
-		ui.prompt = "Naik kendaraan"
+		ui.prompt = Lang.t("p_car")
 	elif _nearest("npcs", 3.0):
-		ui.prompt = "Ngobrol"
+		ui.prompt = Lang.t("p_chat")
 	else:
 		ui.prompt = ""
 
@@ -102,14 +108,20 @@ func _interact() -> void:
 	if g:
 		main.talk_giver(g)
 		return
+	var sh = _nearest("shop", 4.0)
+	if sh:
+		main.open_shop(sh.shop)
+		return
 	var d = _nearest("doors", 3.5)
 	if d:
 		d.toggle()
+		main.sfx.play("door")
 		return
 	var c = _nearest("cars", 4.5)
 	if c:
 		car = c
 		c.occupied = true
+		c.ai = false
 		c.ui = ui
 		model.visible = false
 		collision_layer = 0
@@ -122,6 +134,7 @@ func _interact() -> void:
 func _shoot() -> void:
 	var w: Dictionary = weapons[wi]
 	cooldown = w["rate"]
+	main.sfx.play(["shot1", "shot1", "shot2", "shot3", "shot3"][wi], [1.0, 1.4, 1.0, 1.0, 0.7][wi])
 	var space := get_world_3d().direct_space_state
 	var o := cam.global_position
 	model.rotation.y = yaw

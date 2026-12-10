@@ -1,0 +1,106 @@
+class_name Lang
+
+static var code := "en"
+
+static func t(k: String) -> String:
+	var d: Dictionary = TXT[code]
+	if d.has(k):
+		return d[k]
+	return TXT["en"].get(k, k)
+
+static func a(k: String) -> Array:
+	var d: Dictionary = TXT[code]
+	if d.has(k):
+		return d[k]
+	return TXT["en"].get(k, [])
+
+const TXT := {
+"en": {
+	"b_fire": "FIRE", "b_jump": "JUMP", "b_brake": "BRAKE", "b_enter": "ENTER", "b_weap": "WEAPON", "b_horn": "HORN", "b_phone": "PHONE", "b_cam": "CAM", "b_slow": "SLOW",
+	"on_foot": "on foot", "kmh": "km/h", "edge": "MAP EDGE!", "water": "Don't swim!",
+	"p_exit": "Exit vehicle", "p_talk": "Talk", "p_shop": "Shop", "p_door": "Open / close door", "p_car": "Enter vehicle", "p_chat": "Chat",
+	"next": "Next >>", "tag": "[ENTER] ",
+	"hint_job": "Job: %s -> %s", "hint_kill": "Job: %s (%d/%d)", "hint_meet": "Meet the yellow NPC at %s -> %s",
+	"dirs": ["North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West"],
+	"job_done": "Job complete! You earned $%d.",
+	"g_busy": "%s: Finish your current job first: %s.", "g_none": "%s: I have nothing for you right now.",
+	"g_wrong1": "%s: Hey there! I don't have any work for you.", "g_wrong2": "%s: Try the guy in the yellow shirt at %s.",
+	"ph_maps": "Maps", "ph_jobs": "Jobs", "ph_taxi": "Taxi", "ph_cam": "Camera", "ph_stats": "Stats", "ph_set": "Settings", "back": "Back", "close": "Close",
+	"m_legend": "Yellow: places   Red: objective",
+	"j_none": "No active job.", "j_active": "Active job:\n%s", "j_next": "Next: meet the yellow NPC at %s", "j_count": "Jobs completed: %d / %d",
+	"t_info": "A taxi takes you straight to your current objective.", "t_call": "Call taxi ($100)", "t_ok": "Taxi arrived!", "t_poor": "Not enough money.", "t_nogoal": "No destination.",
+	"c_angle": "Camera angle", "c_slow": "Slow motion", "c_hud": "Hide / show HUD", "c_time": "Skip 3 hours", "c_note": "Tip: record with your phone's screen recorder.", "c_ok": "Done.",
+	"s_money": "Cash: $%d", "s_kills": "Takedowns: %d", "s_time": "Time: %s", "s_guns": "Weapons: %d / %d",
+	"st_lang": "Language", "st_gfx": "Graphics: %s", "st_snd": "Sound: %s", "on": "ON", "off": "OFF", "gfx_0": "Low", "gfx_1": "Medium", "gfx_2": "High",
+	"shop_gun": "Barrel & Bullet - Gun Shop", "shop_gar": "Turbo Garage", "cash": "Cash: $%d", "buy": "Buy $%d", "equip": "Equip", "equipped": "Equipped",
+	"bought": "Purchased %s!", "poor": "Not enough money.",
+	"gar_nocar": "Park a vehicle close to the shop first.", "gar_paint": "Paint: %s", "gar_engine": "Engine upgrade Lv.%d  ($%d)", "gar_max": "Engine is maxed out.", "gar_done": "Done!",
+	"paint": ["Red", "Blue", "Yellow", "Black", "White"],
+	"lm_plaza": "Calder Plaza", "lm_cityhall": "City Hall", "lm_gunshop": "Barrel & Bullet", "lm_garage": "Turbo Garage", "lm_hospital": "St. Mary Hospital", "lm_harbor": "Pier 9 Harbor",
+	"lm_lighthouse": "Cape Lighthouse", "lm_beach": "Sunset Beach", "lm_steelyard": "Steel Yard", "lm_farm": "Miller Farm", "lm_airfield": "Calder Airfield", "lm_observatory": "Hilltop Observatory",
+	"greet": ["Hey there.", "Welcome to Port Calder!", "Need something?", "Oh, hi!", "Morning.", "Watch your step out here."],
+	"bye": ["See you around.", "Take care out there.", "Drive safe!", "Later!"],
+	"lore": ["Port Calder started as a tiny fishing village, believe it or not.", "The lighthouse on the cape has guided ships for a hundred years.", "Steel Yard is the loudest place in town, but it pays well.", "Pier 9 ships goods all along the coast.", "Calder Plaza is the heart of the city.", "They say the old observatory can see the whole bay.", "Miller Farm grows the best corn around.", "Calder Airfield is small, but planes still land there."],
+	"chat_citizen": ["Traffic's terrible near the plaza today.", "My kid goes to school by the hospital.", "Nice weather, no complaints.", "They say the gangs are getting bolder.", "I love walking on the beach at sunset.", "Don't forget to visit the harbor market.", "This city never sleeps, you know.", "Rent downtown is crazy these days."],
+	"chat_merchant": ["Fresh produce, best prices in town!", "Buy two, get one free.", "Business has been slow since the gangs showed up.", "Looking for something special?", "I get my goods straight from Pier 9.", "Cash only, friend.", "Come back tomorrow, new stock arrives.", "Try the apples, they're from Miller Farm."],
+	"chat_farmer": ["Corn's looking good this year.", "Rain's late, but the fields will survive.", "Miller Farm has been here for generations.", "City folks never understand early mornings.", "Watch the tractor, it doesn't brake well.", "The hills block most of the wind.", "Hard work, honest pay.", "Don't step on the crops, please."],
+	"chat_driver": ["Need a ride? Not today, I'm off duty.", "Gas prices are killing me.", "The airfield road is empty at night.", "Nice car. Does it go fast?", "I know every shortcut in Port Calder.", "Watch for potholes on the coast road.", "Rush hour starts at five. Avoid downtown.", "I once drove all the way to the observatory."],
+	"chat_student": ["I'm late for class again.", "Homework is endless.", "Wanna race? Just kidding.", "I hang out at Sunset Beach after school.", "My dream is to be a pilot.", "Exams next week, send help.", "The arcade by the plaza is the best.", "Are you a stunt driver? Cool."],
+	"q0_t": "Deliver the letter to City Hall (on foot)", "q0_l": ["Welcome to Port Calder! I'm the plaza caretaker.", "Take this letter to City Hall, just west of here. Follow the red beam."],
+	"q1_t": "Pick up documents at St. Mary Hospital (on foot)", "q1_l": ["Thanks for the letter!", "Now bring me the files from St. Mary Hospital, east of downtown."],
+	"q2_t": "Deliver medicine crates to Pier 9 (by vehicle)", "q2_l": ["Those files are exactly what I needed.", "These medical crates must reach Pier 9 Harbor on the north coast. Take a vehicle!"],
+	"q3_t": "Take cargo papers to Steel Yard (by vehicle)", "q3_l": ["Crates received. Hmm, the papers aren't signed yet.", "Run them to Steel Yard in the south-west. The foreman is waiting."],
+	"q4_t": "Take out 5 gang members", "q4_l": ["A gang has been shaking us down for weeks.", "Take out 5 of them around town. Shoot them or run them over, I don't care."],
+	"q5_t": "Deliver steel parts to Miller Farm (by vehicle)", "q5_l": ["Good work. They'll leave us alone for a while.", "Miller Farm needs these parts for a tractor. It's south-west, past the hills."],
+	"q6_t": "Bring fresh crates to Calder Airfield (by vehicle)", "q6_l": ["Fresh corn! The airfield buys it every week.", "Calder Airfield is far to the north-east. Drive carefully!"],
+	"q7_t": "Deliver radio parts to Cape Lighthouse (by vehicle)", "q7_l": ["Radio parts arrived. The lighthouse keeper has been waiting.", "Take them to Cape Lighthouse on the north-west coast. Long drive!"],
+	"q8_t": "Bring supplies to Sunset Beach (on foot)", "q8_l": ["Great! Now the lifeguards need supplies.", "Sunset Beach is just east along the shore. You can walk."],
+	"q9_t": "Drive the astronomer to Hilltop Observatory", "q9_l": ["Thanks! There's an astronomer who needs a ride.", "Hilltop Observatory is deep in the south-east hills."],
+	"q10_t": "Return to Calder Plaza (by vehicle)", "q10_l": ["Thank you for the ride. The stars are perfect tonight.", "Head back to Calder Plaza, the caretaker has a surprise."],
+	"q11_t": "Take out 10 gang members", "q11_l": ["You've become a legend in Port Calder!", "One last job: take out 10 more gang members."],
+},
+"id": {
+	"b_fire": "TEMBAK", "b_jump": "LOMPAT", "b_brake": "REM", "b_enter": "MASUK", "b_weap": "SENJATA", "b_horn": "KLAKSON", "b_phone": "HP", "b_cam": "KAM", "b_slow": "SLOW",
+	"on_foot": "jalan kaki", "kmh": "km/j", "edge": "BATAS PETA!", "water": "Jangan berenang!",
+	"p_exit": "Keluar kendaraan", "p_talk": "Bicara", "p_shop": "Toko", "p_door": "Buka / tutup pintu", "p_car": "Naik kendaraan", "p_chat": "Ngobrol",
+	"next": "Lanjut >>", "tag": "[MASUK] ",
+	"hint_job": "Misi: %s -> %s", "hint_kill": "Misi: %s (%d/%d)", "hint_meet": "Temui NPC kuning di %s -> %s",
+	"dirs": ["Utara", "Timur Laut", "Timur", "Tenggara", "Selatan", "Barat Daya", "Barat", "Barat Laut"],
+	"job_done": "Misi selesai! Kamu dapat $%d.",
+	"g_busy": "%s: Selesaikan dulu misimu: %s.", "g_none": "%s: Belum ada kerjaan buat kamu.",
+	"g_wrong1": "%s: Halo! Aku nggak punya kerjaan buat kamu.", "g_wrong2": "%s: Coba temui orang berbaju kuning di %s.",
+	"ph_maps": "Peta", "ph_jobs": "Misi", "ph_taxi": "Taksi", "ph_cam": "Kamera", "ph_stats": "Statistik", "ph_set": "Pengaturan", "back": "Kembali", "close": "Tutup",
+	"m_legend": "Kuning: tempat   Merah: tujuan",
+	"j_none": "Tidak ada misi aktif.", "j_active": "Misi aktif:\n%s", "j_next": "Berikutnya: temui NPC kuning di %s", "j_count": "Misi selesai: %d / %d",
+	"t_info": "Taksi mengantar langsung ke tujuan misi.", "t_call": "Panggil taksi ($100)", "t_ok": "Taksi tiba!", "t_poor": "Uang kurang.", "t_nogoal": "Tidak ada tujuan.",
+	"c_angle": "Sudut kamera", "c_slow": "Gerak lambat", "c_hud": "Sembunyi / tampil HUD", "c_time": "Lompat 3 jam", "c_note": "Tips: rekam pakai screen recorder HP.", "c_ok": "Oke.",
+	"s_money": "Uang: $%d", "s_kills": "Korban: %d", "s_time": "Waktu: %s", "s_guns": "Senjata: %d / %d",
+	"st_lang": "Bahasa", "st_gfx": "Grafik: %s", "st_snd": "Suara: %s", "on": "NYALA", "off": "MATI", "gfx_0": "Rendah", "gfx_1": "Sedang", "gfx_2": "Tinggi",
+	"shop_gun": "Barrel & Bullet - Toko Senjata", "shop_gar": "Turbo Garage", "cash": "Uang: $%d", "buy": "Beli $%d", "equip": "Pakai", "equipped": "Dipakai",
+	"bought": "Berhasil beli %s!", "poor": "Uang kurang.",
+	"gar_nocar": "Parkir kendaraan dekat toko dulu.", "gar_paint": "Cat: %s", "gar_engine": "Upgrade mesin Lv.%d  ($%d)", "gar_max": "Mesin sudah maksimal.", "gar_done": "Selesai!",
+	"paint": ["Merah", "Biru", "Kuning", "Hitam", "Putih"],
+	"lm_plaza": "Calder Plaza", "lm_cityhall": "Balai Kota", "lm_gunshop": "Barrel & Bullet", "lm_garage": "Turbo Garage", "lm_hospital": "RS St. Mary", "lm_harbor": "Pelabuhan Pier 9",
+	"lm_lighthouse": "Mercusuar Tanjung", "lm_beach": "Pantai Sunset", "lm_steelyard": "Pabrik Baja", "lm_farm": "Ladang Miller", "lm_airfield": "Lapangan Terbang Calder", "lm_observatory": "Observatorium Bukit",
+	"greet": ["Hai.", "Selamat datang di Port Calder!", "Butuh sesuatu?", "Oh, halo!", "Pagi.", "Hati-hati di sini."],
+	"bye": ["Sampai jumpa.", "Jaga diri ya.", "Hati-hati di jalan!", "Duluan!"],
+	"lore": ["Port Calder dulunya cuma desa nelayan kecil, percaya nggak?", "Mercusuar di tanjung sudah memandu kapal seratus tahun.", "Pabrik Baja itu tempat paling berisik, tapi gajinya besar.", "Pier 9 mengirim barang ke sepanjang pantai.", "Calder Plaza itu jantung kota.", "Katanya observatorium tua bisa melihat seluruh teluk.", "Ladang Miller punya jagung terbaik.", "Lapangan terbang Calder kecil, tapi pesawat masih mendarat di sana."],
+	"chat_citizen": ["Macet parah dekat plaza hari ini.", "Anakku sekolah dekat rumah sakit.", "Cuacanya enak, nggak ada keluhan.", "Katanya geng makin berani.", "Aku suka jalan di pantai waktu sunset.", "Jangan lupa mampir ke pasar pelabuhan.", "Kota ini nggak pernah tidur.", "Sewa di pusat kota makin gila."],
+	"chat_merchant": ["Sayur segar, harga terbaik!", "Beli dua gratis satu.", "Dagangan sepi sejak geng datang.", "Cari sesuatu yang spesial?", "Barangku langsung dari Pier 9.", "Tunai saja, ya.", "Besok datang lagi, stok baru masuk.", "Coba apelnya, dari Ladang Miller."],
+	"chat_farmer": ["Jagung tahun ini bagus.", "Hujan telat, tapi ladang aman.", "Ladang Miller sudah ada turun-temurun.", "Orang kota nggak ngerti bangun pagi.", "Awas traktornya, remnya nggak enak.", "Bukit menahan sebagian besar angin.", "Kerja keras, bayaran jujur.", "Jangan injak tanamannya, ya."],
+	"chat_driver": ["Butuh tumpangan? Hari ini aku libur.", "Harga bensin bikin pusing.", "Jalan ke lapangan terbang sepi kalau malam.", "Mobil bagus. Kencang nggak?", "Aku hafal semua jalan pintas Port Calder.", "Awas lubang di jalan pantai.", "Jam sibuk mulai jam lima. Hindari pusat kota.", "Aku pernah nyetir sampai observatorium."],
+	"chat_student": ["Aku telat masuk kelas lagi.", "PR nggak ada habisnya.", "Mau balapan? Bercanda.", "Aku nongkrong di Pantai Sunset sepulang sekolah.", "Cita-citaku jadi pilot.", "Ujian minggu depan, tolong.", "Arcade dekat plaza paling seru.", "Kamu pemeran pengganti? Keren."],
+	"q0_t": "Antar surat ke Balai Kota (jalan kaki)", "q0_l": ["Selamat datang di Port Calder! Aku penjaga plaza.", "Bawa surat ini ke Balai Kota, tepat di barat sini. Ikuti sinar merah."],
+	"q1_t": "Ambil dokumen di RS St. Mary (jalan kaki)", "q1_l": ["Terima kasih suratnya!", "Sekarang ambilkan berkas dari RS St. Mary, di timur pusat kota."],
+	"q2_t": "Antar peti obat ke Pier 9 (pakai kendaraan)", "q2_l": ["Berkas itu persis yang kubutuhkan.", "Peti obat ini harus sampai ke Pelabuhan Pier 9 di pantai utara. Pakai kendaraan!"],
+	"q3_t": "Bawa dokumen kargo ke Pabrik Baja (pakai kendaraan)", "q3_l": ["Peti diterima. Hmm, dokumennya belum ditandatangani.", "Larikan ke Pabrik Baja di barat daya. Mandornya menunggu."],
+	"q4_t": "Tumbangkan 5 anggota geng", "q4_l": ["Ada geng yang memeras kami berminggu-minggu.", "Tumbangkan 5 orang mereka di kota. Tembak atau tabrak, terserah."],
+	"q5_t": "Antar suku cadang baja ke Ladang Miller (pakai kendaraan)", "q5_l": ["Kerja bagus. Mereka bakal menjauh sebentar.", "Ladang Miller butuh suku cadang traktor. Arah barat daya, lewat perbukitan."],
+	"q6_t": "Bawa peti segar ke Lapangan Terbang Calder (pakai kendaraan)", "q6_l": ["Jagung segar! Lapangan terbang beli tiap minggu.", "Lapangan terbang Calder jauh di timur laut. Hati-hati!"],
+	"q7_t": "Antar suku cadang radio ke Mercusuar Tanjung (pakai kendaraan)", "q7_l": ["Suku cadang radio sampai. Penjaga mercusuar sudah menunggu.", "Bawa ke Mercusuar Tanjung di pantai barat laut. Perjalanan jauh!"],
+	"q8_t": "Bawa perbekalan ke Pantai Sunset (jalan kaki)", "q8_l": ["Bagus! Sekarang penjaga pantai butuh perbekalan.", "Pantai Sunset ada di timur menyusuri pantai. Bisa jalan kaki."],
+	"q9_t": "Antar astronom ke Observatorium Bukit", "q9_l": ["Terima kasih! Ada astronom yang butuh tumpangan.", "Observatorium Bukit ada di perbukitan tenggara."],
+	"q10_t": "Kembali ke Calder Plaza (pakai kendaraan)", "q10_l": ["Terima kasih tumpangannya. Bintang malam ini sempurna.", "Kembali ke Calder Plaza, penjaga plaza punya kejutan."],
+	"q11_t": "Tumbangkan 10 anggota geng", "q11_l": ["Kamu sudah jadi legenda Port Calder!", "Satu pekerjaan terakhir: tumbangkan 10 anggota geng lagi."],
+},
+}

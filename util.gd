@@ -13,12 +13,26 @@ static func mat(c: Color, rough := 0.85, unique := false) -> StandardMaterial3D:
 		cache[k] = m
 	return m
 
-static func box(parent: Node, pos: Vector3, size: Vector3, c: Color, solid := false) -> MeshInstance3D:
+static func tmat(tex: String, tint: Color, sc: float) -> StandardMaterial3D:
+	var k := "%s%s%s" % [tex, tint.to_html(), sc]
+	if cache.has(k):
+		return cache[k]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/tex/%s.png" % tex)
+	m.albedo_color = tint
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(sc, sc, sc)
+	m.roughness = 0.9
+	cache[k] = m
+	return m
+
+static func box(parent: Node, pos: Vector3, size: Vector3, c: Color, solid := false, tex := "", ts := 0.12) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
 	mi.mesh = bm
-	mi.material_override = mat(c)
+	mi.material_override = tmat(tex, c, ts) if tex != "" else mat(c)
 	mi.position = pos
 	parent.add_child(mi)
 	if solid:
@@ -96,3 +110,51 @@ static func ragdoll(world: Node, xf: Transform3D, shirt: Color, pants: Color, sk
 		j.node_b = bodies[k].get_path()
 	bodies["torso"].apply_central_impulse(impulse)
 	world.get_tree().create_timer(12.0).timeout.connect(holder.queue_free)
+
+static func model(n: String):
+	var p := "res://assets/models/%s.glb" % n
+	if ResourceLoader.exists(p):
+		var r = load(p)
+		if r:
+			return r.instantiate()
+	return null
+
+const KIT := {
+	"Building_Large_2": {"c": Vector3(1.0, 0, -8.0), "s": Vector3(20.6, 28.0, 16.6)},
+	"Building_Medium_2_001": {"c": Vector3(0.0, 0, -6.0), "s": Vector3(15.1, 25.0, 13.1)},
+	"Building_Small_1": {"c": Vector3(-1.0, 0, -5.0), "s": Vector3(12.5, 17.0, 14.5)},
+}
+
+static func kit(par: Node3D, nm: String, pos: Vector3, yaw: float) -> bool:
+	var p := "res://assets/kit/%s.gltf" % nm
+	if not ResourceLoader.exists(p):
+		return false
+	var ps = load(p)
+	if not ps:
+		return false
+	var info: Dictionary = KIT[nm]
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = yaw
+	par.add_child(root)
+	var inst: Node3D = ps.instantiate()
+	inst.position = -info["c"]
+	root.add_child(inst)
+	_vis(inst)
+	var sb := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	var sz: Vector3 = info["s"]
+	bs.size = sz
+	cs.shape = bs
+	cs.position = Vector3(0, sz.y / 2.0, 0)
+	sb.add_child(cs)
+	root.add_child(sb)
+	return true
+
+static func _vis(n: Node) -> void:
+	if n is MeshInstance3D:
+		n.visibility_range_end = 230.0
+		n.visibility_range_end_margin = 20.0
+	for c in n.get_children():
+		_vis(c)

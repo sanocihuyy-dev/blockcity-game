@@ -17,6 +17,11 @@ var body_mat: StandardMaterial3D
 var occupied := false
 var t_cal := 0.0
 var flip_t := 0.0
+var lvl := 0
+var ai := false
+var ai_dir := Vector3.ZERO
+var ai_lane := 0.0
+var stuck_t := 0.0
 
 func setup(k: String, c: Color) -> void:
 	kind = k
@@ -70,6 +75,15 @@ func setup(k: String, c: Color) -> void:
 			wm.rotation_degrees = Vector3(0, 0, 90)
 			w.add_child(wm)
 			add_child(w)
+	_use_model(k)
+
+func _use_model(k: String) -> void:
+	var mdl = Util.model("car_" + k)
+	if mdl:
+		for ch in get_children():
+			if ch is MeshInstance3D:
+				ch.visible = false
+		add_child(mdl)
 
 func _physics_process(delta: float) -> void:
 	var thr := 0.0
@@ -81,6 +95,10 @@ func _physics_process(delta: float) -> void:
 		st = -m.x
 		if ui.is_held("jump"):
 			br = 1.0
+	elif ai:
+		var v := _ai_inputs(delta)
+		st = v.x
+		thr = v.y
 	var fv := linear_velocity.dot(-global_transform.basis.z)
 	# kalibrasi arah maju otomatis (beda versi Godot bisa beda arah)
 	if not calibrated and thr > 0.5:
@@ -107,3 +125,25 @@ func _physics_process(delta: float) -> void:
 			angular_velocity = Vector3.ZERO
 	else:
 		flip_t = 0.0
+
+func _ai_inputs(delta: float) -> Vector2:
+	var fwd := -global_transform.basis.z
+	var horiz := absf(ai_dir.x) > 0.5
+	var lat := (global_position.z - ai_lane) if horiz else (global_position.x - ai_lane)
+	var corr := Vector3.ZERO
+	var k := -clampf(lat * 0.12, -0.6, 0.6)
+	if horiz:
+		corr.z = k
+	else:
+		corr.x = k
+	var want := (ai_dir + corr).normalized()
+	var st := clampf(fwd.signed_angle_to(want, Vector3.UP) * 1.5, -1.0, 1.0)
+	var spd := linear_velocity.length()
+	var thr := clampf((9.0 - spd) / 4.0, 0.0, 0.7)
+	if spd < 0.3:
+		stuck_t += delta
+	else:
+		stuck_t = 0.0
+	if stuck_t > 6.0:
+		queue_free()
+	return Vector2(st, thr)
