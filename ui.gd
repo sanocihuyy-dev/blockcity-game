@@ -22,6 +22,11 @@ var dlg_cb := Callable()
 var phone: PanelContainer
 var phone_label: Label
 var phone_open := false
+var mm_pos := Vector2.ZERO
+var mm_goal := Vector2.ZERO
+var mm_has_goal := false
+var mm_yaw := 0.0
+var mm_lms: Array = []
 
 func _ready() -> void:
 	process_priority = 100
@@ -67,6 +72,19 @@ func _draw_hud() -> void:
 		hud.draw_circle(joy_origin + move * 80, 35, Color(1, 1, 1, 0.5))
 	hud.draw_string(f, Vector2(24, 40), info, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
 	hud.draw_string(f, Vector2(24, 76), quest_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 0.9, 0.4))
+	var mc := Vector2(130, 215)
+	var sc := 0.12
+	hud.draw_circle(mc, 100.0, Color(0, 0, 0, 0.45))
+	hud.draw_arc(mc, 100.0, 0, TAU, 40, Color(1, 1, 1, 0.7), 2.0)
+	for l in mm_lms:
+		var lo: Vector2 = (l - mm_pos) * sc
+		if lo.length() < 96.0:
+			hud.draw_circle(mc + lo, 4, Color(1, 0.9, 0.3))
+	if mm_has_goal:
+		var go := ((mm_goal - mm_pos) * sc).limit_length(94.0)
+		hud.draw_circle(mc + go, 6, Color(1, 0.2, 0.2))
+	var fw := Vector2(-sin(mm_yaw), -cos(mm_yaw))
+	hud.draw_colored_polygon(PackedVector2Array([mc + fw * 11.0, mc + fw.rotated(2.5) * 8.0, mc + fw.rotated(-2.5) * 8.0]), Color.WHITE)
 	hud.draw_circle(vs / 2.0, 3, Color(1, 1, 1, 0.8))
 	if prompt != "":
 		hud.draw_string(f, Vector2(0, vs.y - 40), "[MASUK] " + prompt, HORIZONTAL_ALIGNMENT_CENTER, vs.x, 24, Color(1, 1, 0.5))
@@ -169,14 +187,14 @@ func _build_phone() -> void:
 	phone.add_child(vb)
 	phone_label = Label.new()
 	phone_label.add_theme_font_size_override("font_size", 22)
-	phone_label.custom_minimum_size = Vector2(360, 150)
+	phone_label.custom_minimum_size = Vector2(360, 120)
 	phone_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(phone_label)
-	var items := {"map": "Misi & info", "color": "Garage: ganti warna", "power": "Garage: tenaga +20% ($500)", "gun": "Beli senjata ($400)", "rend": "Jarak render (1-3)", "hud": "Sembunyi/tampil HUD", "close": "Tutup HP"}
+	var items := {"map": "Misi & info", "color": "Garage: ganti warna", "power": "Garage: tenaga +20% ($500)", "gun": "Beli senjata ($400)", "qual": "Kualitas grafik (ganti)", "tp": "Taksi ke tujuan ($100)", "hud": "Sembunyi/tampil HUD", "close": "Tutup HP"}
 	for k in items:
 		var b := Button.new()
 		b.text = items[k]
-		b.custom_minimum_size = Vector2(0, 62)
+		b.custom_minimum_size = Vector2(0, 52)
 		b.add_theme_font_size_override("font_size", 20)
 		b.pressed.connect(func(): main.phone_action(k))
 		vb.add_child(b)

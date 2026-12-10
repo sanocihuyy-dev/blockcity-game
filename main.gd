@@ -10,6 +10,12 @@ var kills := 0
 var qi := -1
 var q_next := 0
 var edge_t := 0.0
+var sun: DirectionalLight3D
+var sky_mat: ProceduralSkyMaterial
+var tod := 0.15
+var qual := 0
+var save_t := 20.0
+const QUAL := [{"n": "Rendah", "r": 1, "s": 0.6, "sh": false}, {"n": "Sedang", "r": 2, "s": 0.8, "sh": false}, {"n": "Tinggi", "r": 3, "s": 1.0, "sh": true}]
 
 func _ready() -> void:
 	_env()
@@ -25,8 +31,14 @@ func _ready() -> void:
 	world.main = self
 	world.player = player
 	add_child(world)
+	_load()
+	apply_quality()
 	world.start()
-	set_fog()
+	var lms: Array = []
+	for id in world.LM:
+		var lp: Vector3 = world.lm_pos(id)
+		lms.append(Vector2(lp.x, lp.z))
+	ui.mm_lms = lms
 	marker = MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 2.5
@@ -47,23 +59,83 @@ func _env() -> void:
 	env = Environment.new()
 	var sky := Sky.new()
 	var psm := ProceduralSkyMaterial.new()
+	sky_mat = psm
 	psm.sky_top_color = Color(0.25, 0.5, 0.9)
 	psm.sky_horizon_color = Color(0.7, 0.8, 0.95)
 	psm.ground_horizon_color = Color(0.7, 0.8, 0.95)
 	sky.sky_material = psm
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.7, 0.75, 0.85)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.75, 0.82, 0.92)
 	we.environment = env
 	add_child(we)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, -30, 0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 110.0
 	add_child(sun)
+
+func apply_quality() -> void:
+	var q: Dictionary = QUAL[qual]
+	world.radius = q["r"]
+	get_viewport().scaling_3d_scale = q["s"]
+	sun.shadow_enabled = q["sh"]
+	set_fog()
+
+func _daynight(delta: float) -> void:
+	tod = fposmod(tod + delta / 480.0, 1.0)
+	var h := sin(tod * TAU)
+	var k := clampf(h * 2.0 + 0.5, 0.0, 1.0)
+	sun.rotation_degrees = Vector3(-h * 70.0, -30, 0)
+	sun.light_energy = clampf(h * 1.6, 0.0, 1.1)
+	env.ambient_light_color = Color(0.25, 0.28, 0.45).lerp(Color(0.75, 0.78, 0.85), k)
+	sky_mat.sky_top_color = Color(0.02, 0.03, 0.1).lerp(Color(0.25, 0.5, 0.9), k)
+	sky_mat.sky_horizon_color = Color(0.05, 0.06, 0.15).lerp(Color(0.7, 0.8, 0.95), k)
+	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+	env.fog_light_color = sky_mat.sky_horizon_color
+
+func _save() -> void:
+	var b = player.car if player.car else player
+	var gp: Vector3 = b.global_position
+	var owned: Array = []
+	for w in player.weapons:
+		owned.append(w["owned"])
+	var d := {"money": money, "q_next": q_next, "qi": qi, "kills": kills, "qual": qual, "tod": tod, "x": gp.x, "z": gp.z, "guns": owned}
+	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(d))
+
+func _load() -> void:
+	if not FileAccess.file_exists("user://save.json"):
+		return
+	var f := FileAccess.open("user://save.json", FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY:
+		return
+	money = int(d.get("money", 0))
+	q_next = clampi(int(d.get("q_next", 0)), 0, Dlg.QUESTS.size())
+	qi = int(d.get("qi", -1))
+	if qi >= Dlg.QUESTS.size():
+		qi = -1
+	kills = int(d.get("kills", 0))
+	qual = clampi(int(d.get("qual", 0)), 0, 2)
+	tod = float(d.get("tod", 0.15))
+	var g: Array = d.get("guns", [])
+	for i in mini(g.size(), player.weapons.size()):
+		player.weapons[i]["owned"] = bool(g[i])
+	var x := float(d.get("x", 0.0))
+	var z := float(d.get("z", 30.0))
+	if world.shape(x, z) < 0.95:
+		player.position = Vector3(x, 1.5, z)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if player and world:
+			_save()
 
 func set_fog() -> void:
 	env.fog_density = 1.4 / (world.radius * 120.0)
@@ -115,6 +187,11 @@ func _dir(a: Vector3, b: Vector3) -> String:
 
 func _process(delta: float) -> void:
 	edge_t -= delta
+	_daynight(delta)
+	save_t -= delta
+	if save_t <= 0.0:
+		save_t = 20.0
+		_save()
 	var body = player.car if player.car else player
 	var gp: Vector3 = body.global_position
 	if world.shape(gp.x, gp.z) > 1.03:
@@ -150,12 +227,18 @@ func _process(delta: float) -> void:
 		marker.visible = true
 		hint = "Temui NPC kuning di %s -> %s" % [world.LM[gid]["n"], _dir(gp, gl)]
 	ui.quest_text = hint
+	ui.mm_pos = Vector2(gp.x, gp.z)
+	ui.mm_yaw = player.yaw
+	ui.mm_has_goal = marker.visible
+	ui.mm_goal = Vector2(marker.position.x, marker.position.z)
 
 func refresh_phone(msg: String) -> void:
 	var q := "-"
 	if qi >= 0:
 		q = Dlg.QUESTS[qi]["t"]
-	ui.phone_label.text = "HP - Kota Subang\nUang: $%d\nMisi: %s (%d/%d selesai)\nRender: %d\n%s" % [money, q, q_next, Dlg.QUESTS.size(), world.radius, msg]
+	var hr := int(fposmod(tod * 24.0 + 6.0, 24.0))
+	var mn := int(fposmod(tod * 1440.0, 60.0))
+	ui.phone_label.text = "HP - Kota Subang\nJam %02d:%02d   Uang: $%d\nMisi: %s (%d/%d)\nGrafik: %s\n%s" % [hr, mn, money, q, q_next, Dlg.QUESTS.size(), QUAL[qual]["n"], msg]
 
 func phone_action(a: String) -> void:
 	var msg := ""
@@ -186,10 +269,26 @@ func phone_action(a: String) -> void:
 					msg = "Semua senjata sudah dimiliki."
 			else:
 				msg = "Uang kurang."
-		"rend":
-			world.radius = world.radius % 3 + 1
-			set_fog()
-			msg = "Jarak render: %d (1 = ringan)" % world.radius
+		"qual":
+			qual = (qual + 1) % 3
+			apply_quality()
+			msg = "Grafik: %s" % QUAL[qual]["n"]
+		"tp":
+			if money < 100:
+				msg = "Uang kurang."
+			elif not marker.visible:
+				msg = "Tidak ada tujuan."
+			else:
+				money -= 100
+				var t := Vector3(marker.position.x, 1.6, marker.position.z + 24.0)
+				var b = player.car if player.car else player
+				b.global_position = t
+				if b is RigidBody3D:
+					b.linear_velocity = Vector3.ZERO
+					b.angular_velocity = Vector3.ZERO
+				player.global_position = t
+				world.load_now()
+				msg = "Sampai di tujuan!"
 		"hud":
 			ui.hud_visible = not ui.hud_visible
 		"close":

@@ -48,12 +48,15 @@ func _ci(v: float) -> int:
 func _ck(x: float, z: float) -> Vector2i:
 	return Vector2i(floori(float(_ci(x)) / CH), floori(float(_ci(z)) / CH))
 
-func start() -> void:
+func load_now() -> void:
 	_update_chunks()
 	while not queue.is_empty():
 		var k: Vector2i = queue.pop_front()
 		if not chunks.has(k):
 			_gen_chunk(k)
+
+func start() -> void:
+	load_now()
 	var j := 0
 	for kd in ["sedan", "sport", "truck", "bike"]:
 		spawn_car(kd, Vector3(-16 + j * 12, 1.8, 34), PI / 2)
