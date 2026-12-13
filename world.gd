@@ -24,22 +24,20 @@ var chunks := {}
 var queue: Array = []
 var radius := 1
 var t_up := 0.0
-var npc_target := 20
-var car_target := 8
+var npc_target := 10
+var car_target := 6
 var kit_density := 0.25
 var last_safe := Vector3(0, 2, 0)
 var map_tex: ImageTexture
 
 func load_map() -> void:
-	var f := FileAccess.open("res://map.json", FileAccess.READ)
-	var d: Dictionary = JSON.parse_string(f.get_as_text())
-	W = int(d["w"])
-	H = int(d["h"])
-	rows = d["rows"]
-	hr = d["hr"]
-	vr = d["vr"]
-	for id in d["lm"]:
-		LM[id] = {"c": Vector2i(int(d["lm"][id][0]), int(d["lm"][id][1]))}
+	W = MapData.W
+	H = MapData.H
+	rows = MapData.ROWS
+	hr = MapData.HR
+	vr = MapData.VR
+	for id in MapData.LM:
+		LM[id] = {"c": Vector2i(int(MapData.LM[id][0]), int(MapData.LM[id][1]))}
 	var cols := {"~": Color(0.1, 0.3, 0.55), "r": Color(0.2, 0.45, 0.7), "b": Color(0.9, 0.82, 0.55), "D": Color(0.6, 0.6, 0.65), "O": Color(0.7, 0.65, 0.55), "S": Color(0.55, 0.75, 0.5), "H": Color(0.5, 0.55, 0.6), "I": Color(0.45, 0.45, 0.45), "P": Color(0.3, 0.7, 0.3), "F": Color(0.8, 0.78, 0.4), "T": Color(0.2, 0.45, 0.2), "M": Color(0.4, 0.35, 0.3), "A": Color(0.75, 0.75, 0.75), "L": Color(0.4, 0.6, 0.35)}
 	var img := Image.create(W, H, false, Image.FORMAT_RGB8)
 	for y in H:
@@ -103,7 +101,7 @@ func load_now() -> void:
 func start() -> void:
 	load_now()
 	var j := 0
-	for kd in ["sedan", "sport", "truck", "bike"]:
+	for kd in ["sedan", "sport", "suv", "taxi"]:
 		spawn_car(kd, player.global_position + Vector3(-16 + j * 12, 0.8, 4), PI / 2)
 		j += 1
 	for i in 10:
@@ -197,7 +195,10 @@ func _cell(i: int, j: int, par: Node3D) -> void:
 	var f := c + Vector3(0, 0, 8)
 	match t:
 		"D":
+			_lamp(c, par)
 			if rng.randf() < kit_density and _kit(c, par, rng, true):
+				pass
+			elif p < 0.3 and _mod(c, par, rng, true):
 				pass
 			elif p < 0.45:
 				_tower(c, par, rng, 25.0, 50.0)
@@ -206,7 +207,10 @@ func _cell(i: int, j: int, par: Node3D) -> void:
 			else:
 				_house(f, 20.0, 16.0, 5.5, _col(rng), false, par)
 		"O":
+			_lamp(c, par)
 			if rng.randf() < kit_density * 0.5 and _kit(c, par, rng, false):
+				pass
+			elif p < 0.35 and _mod(c, par, rng, false):
 				pass
 			elif p < 0.2:
 				_tower(c, par, rng, 12.0, 22.0)
@@ -215,7 +219,9 @@ func _cell(i: int, j: int, par: Node3D) -> void:
 			else:
 				_house(f, 18.0, 15.0, 5.0, _col(rng), false, par)
 		"S":
-			if p < 0.75:
+			if p < 0.35 and _mod(c, par, rng, false):
+				pass
+			elif p < 0.75:
 				_house(f, 16.0, 14.0, 4.5, _col(rng), false, par)
 			else:
 				_forest(c, par, rng, 4)
@@ -276,6 +282,18 @@ func _tower(c: Vector3, par: Node3D, rng: RandomNumberGenerator, h0: float, h1: 
 	var w := rng.randf_range(16.0, 24.0)
 	Util.box(par, c + Vector3(0, hgt / 2, 0), Vector3(w, hgt, w), Color.from_hsv(rng.randf_range(0.5, 0.65), 0.15, rng.randf_range(0.8, 1.0)), true, "facade", 0.1)
 
+func _lamp(c: Vector3, par: Node3D) -> void:
+	Util.prop(par, "res://assets/props/retro/detail-light-single.glb", c + Vector3(21, 0, 21), 0.0, 7.0)
+
+func _mod(c: Vector3, par: Node3D, rng: RandomNumberGenerator, tall: bool) -> bool:
+	var names := ["building-sample-house-a", "building-sample-house-b", "building-sample-house-c"]
+	var tgt := 14.0
+	if tall:
+		names = ["building-sample-tower-a", "building-sample-tower-b", "building-sample-tower-c", "building-sample-tower-d"]
+		tgt = 24.0
+	var nm: String = names[rng.randi() % names.size()]
+	return Util.prop(par, "res://assets/props/modular/%s.glb" % nm, c + Vector3(0, 0, 6), 0.0, tgt, true) != null
+
 func _kit(c: Vector3, par: Node3D, rng: RandomNumberGenerator, big: bool) -> bool:
 	var nm := "Building_Small_1"
 	if big:
@@ -331,12 +349,15 @@ func _pavilion(c: Vector3, par: Node3D, w: float, d: float, col: Color) -> void:
 			Util.box(par, c + Vector3(sx * (w / 2 - 1), 2.5, sz * (d / 2 - 1)), Vector3(0.8, 5, 0.8), Color(0.8, 0.8, 0.75), true)
 	Util.box(par, c + Vector3(0, 5.3, 0), Vector3(w + 2, 0.6, d + 2), col, true)
 
-func _npc_at(par: Node3D, pos: Vector3, nm: String, shirt: Color, gid := "", shopid := "") -> Node:
+func _npc_at(par: Node3D, pos: Vector3, nm: String, shirt: Color, gid := "", shopid := "", store := "") -> Node:
 	var n = load("res://npc.gd").new()
 	n.main = main
 	n.gid = gid
 	n.giver = gid != ""
 	n.shop = shopid
+	n.store = store
+	if store != "":
+		n.role = "clerk"
 	n.nm = nm
 	n.shirt = shirt
 	par.add_child(n)
@@ -369,8 +390,27 @@ func _landmark(id: String, c: Vector3, par: Node3D, rng: RandomNumberGenerator) 
 			for k in 4:
 				Util.box(par, c + Vector3(-9 + k * 6.0, 4, 14.5), Vector3(0.9, 8, 0.9), Color(0.95, 0.95, 0.92), true)
 			gz = 20.0
+		"dealer":
+			_house(f, 26.0, 18.0, 6.0, Color(0.85, 0.9, 1.0), true, par)
+			var kinds := ["sedan-sports", "suv", "taxi"]
+			for k in 3:
+				Util.prop(par, "res://assets/cars/%s.glb" % kinds[k], c + Vector3(-12 + k * 12.0, 0, 21), PI, 4.2, true)
+			_npc_at(par, f + Vector3(2.0, 1.0, -3.0), "Vic", Color(0.2, 0.5, 0.9), "", "dealer")
+			return
+		"burger", "diner":
+			_store(id, c, par, true)
+			return
+		"minimart", "clothes":
+			_store(id, c, par, false)
+			return
 		"gunshop":
 			_house(f, 22.0, 16.0, 5.5, Color(0.35, 0.42, 0.35), true, par)
+			var wf := [["res://assets/weapons/Pistol.glb", 0.26], ["res://assets/weapons/q/SubmachineGun_1.fbx", 0.5], ["res://assets/weapons/Shutgun.glb", 0.85], ["res://assets/weapons/Gun.glb", 0.9], ["res://assets/weapons/Sniper.glb", 1.1], ["res://assets/weapons/RocketLauncher.glb", 1.0], ["res://assets/weapons/Bat.glb", 0.9]]
+			for k in wf.size():
+				var wn = Util.weapon_node(wf[k][0], wf[k][1])
+				if wn:
+					par.add_child(wn)
+					wn.position = f + Vector3(-8.0 + k * 2.6, 2.5, -7.55)
 			Util.box(par, f + Vector3(0, 2.2, -7.2), Vector3(14, 0.2, 0.5), Color(0.15, 0.15, 0.15))
 			for k in 5:
 				Util.box(par, f + Vector3(-6 + k * 3.0, 2.5, -7.2), Vector3(1.4, 0.3, 0.2), Color(0.05, 0.05, 0.05))
@@ -379,6 +419,9 @@ func _landmark(id: String, c: Vector3, par: Node3D, rng: RandomNumberGenerator) 
 		"garage":
 			_house(f, 24.0, 18.0, 6.0, Color(0.3, 0.32, 0.38), true, par)
 			Util.box(par, f + Vector3(4, 0.25, -3), Vector3(5, 0.5, 3), Color(0.9, 0.7, 0.1), true)
+			for k in 3:
+				Util.prop(par, "res://assets/cars/wheel-default.glb", f + Vector3(-9, k * 0.45, -6), 0.0, 0.75)
+			Util.prop(par, "res://assets/props/retro/detail-dumpster-closed.glb", f + Vector3(10, 0, 5), 0.0, 2.2, true)
 			_npc_at(par, f + Vector3(2.0, 1.0, -3.0), "Mack", Color(0.9, 0.5, 0.1), "", "garage")
 			return
 		"hospital":
@@ -421,6 +464,61 @@ func _landmark(id: String, c: Vector3, par: Node3D, rng: RandomNumberGenerator) 
 			Util.box(par, c + Vector3(0, 3, -6), Vector3(12, 6, 12), Color(0.9, 0.9, 0.92), true, "plaster", 0.2)
 			Util.box(par, c + Vector3(0, 8, -6), Vector3(9, 4, 9), Color(0.75, 0.78, 0.85), true)
 	_npc_at(par, c + Vector3(3, 1.0, gz), Dlg.pick_name(), Color(1, 0.85, 0.1), id)
+
+func _atm(par: Node3D, pos: Vector3, id: String) -> void:
+	var n := Node3D.new()
+	par.add_child(n)
+	n.position = pos
+	n.add_to_group("atms")
+	n.set_meta("id", id)
+	Util.box(n, Vector3(0, 0.9, 0), Vector3(0.9, 1.8, 0.6), Color(0.35, 0.37, 0.42), true)
+	Util.box(n, Vector3(0, 1.4, 0.31), Vector3(0.6, 0.4, 0.02), Color(0.3, 1.0, 0.6))
+	Util.box(n, Vector3(0, 1.9, 0), Vector3(0.9, 0.2, 0.6), Color(0.1, 0.4, 0.8))
+
+func _store(id: String, c: Vector3, par: Node3D, food: bool) -> void:
+	var f := c + Vector3(0, 0, 8)
+	var W_ := 22.0
+	var D := 18.0
+	_house(f, W_, D, 6.0, Color(1.0, 0.85, 0.7) if food else Color(0.75, 0.9, 1.0), true, par)
+	var cp := f + Vector3(-W_ * 0.2, 1.2, -D * 0.1)
+	var reg := cp + Vector3(1.5, 0, 0)
+	Util.prop(par, "res://assets/props/shop/cash-register.glb", reg, 0.0, 0.55)
+	var rg := Node3D.new()
+	par.add_child(rg)
+	rg.position = reg
+	rg.add_to_group("registers")
+	rg.set_meta("store", id)
+	_npc_at(par, f + Vector3(-W_ * 0.2 + 1.5, 1.0, -D * 0.1 - 1.6), "Sam", Color(0.9, 0.9, 0.9), "", "", id)
+	_atm(par, f + Vector3(5.0, 0, D / 2 + 0.7), id)
+	var back := f + Vector3(0, 0, -D / 2 + 1.0)
+	if food:
+		var foods := ["burger", "fries", "donut-sprinkles", "hot-dog", "cup-coffee"]
+		for k in foods.size():
+			Util.prop(par, "res://assets/props/food/%s.glb" % foods[k], cp + Vector3(-3.0 + k * 0.9, 0, 0), 0.0, 0.25)
+		for k in 3:
+			Util.prop(par, "res://assets/props/shop/display-bread.glb", back + Vector3(-6 + k * 3.5, 0, 0), 0.0, 1.8, true)
+		Util.prop(par, "res://assets/props/shop/freezer.glb", back + Vector3(7, 0, 0), 0.0, 1.9, true)
+	elif id == "clothes":
+		for k in 3:
+			Util.prop(par, "res://assets/props/shop/clothing-rack.glb", back + Vector3(-6 + k * 3.5, 0, 0), 0.0, 1.8, true)
+		Util.prop(par, "res://assets/props/shop/mannequin.glb", back + Vector3(7, 0, 0), 0.0, 1.8)
+		Util.prop(par, "res://assets/props/shop/clothing-table.glb", f + Vector3(4, 0, -2), 0.0, 1.8, true)
+	else:
+		for k in 3:
+			Util.prop(par, "res://assets/props/shop/shelf-boxes.glb", back + Vector3(-6 + k * 3.5, 0, 0), 0.0, 2.0, true)
+		Util.prop(par, "res://assets/props/shop/freezers-standing.glb", back + Vector3(7, 0, 0), 0.0, 2.0, true)
+		Util.prop(par, "res://assets/props/food/can.glb", cp + Vector3(-2.0, 0, 0), 0.0, 0.2)
+		Util.prop(par, "res://assets/props/food/candy-bar.glb", cp + Vector3(-1.2, 0, 0), 0.0, 0.2)
+
+func spawn_cop(pos: Vector3):
+	var n = load("res://npc.gd").new()
+	n.main = main
+	n.cop = true
+	n.nm = "Officer"
+	n.hp = 60.0
+	add_child(n)
+	n.position = pos
+	return n
 
 func spawn_car(kind: String, pos: Vector3, yaw: float):
 	var c = load("res://car.gd").new()
@@ -468,7 +566,7 @@ func _update_actors() -> void:
 	var lim := radius * P * CH * 0.9
 	var nc := 0
 	for n in get_tree().get_nodes_in_group("npcs"):
-		if n.giver or n.shop != "":
+		if n.giver or n.shop != "" or n.store != "":
 			continue
 		if n.global_position.distance_to(pp) > lim:
 			n.queue_free()
@@ -494,7 +592,7 @@ func _update_actors() -> void:
 		tries += 1
 		var rp = road_pos(pp, 40.0, lim * 0.8)
 		if rp:
-			var cr = spawn_car(["sedan", "sport", "truck", "bike"].pick_random(), rp["pos"] + Vector3(0, 0.4, 0), rp["yaw"])
+			var cr = spawn_car(["sedan", "sport", "hatch", "suv", "taxi", "van", "truck"].pick_random(), rp["pos"] + Vector3(0, 0.4, 0), rp["yaw"])
 			cr.ai = true
 			cr.ai_dir = rp["dir"]
 			cr.ai_lane = rp["lane"]

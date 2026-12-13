@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # GTABOX - tools upload & build untuk Termux
-import os, sys, json, time, base64, zipfile, glob, tempfile, subprocess
+import os, sys, json, time, base64, zipfile, glob, tempfile, subprocess, shutil
 import urllib.request, urllib.error
 
 API = "https://api.github.com"
@@ -61,6 +61,38 @@ def find_zip():
     return max(zs, key=os.path.getmtime) if zs else None
 
 
+def upload_git(cfg, root, br):
+    t, u = cfg["token"], cfg["user"]
+    work = tempfile.mkdtemp()
+    repo = os.path.join(work, "r")
+    url = f"https://{u}:{t}@github.com/{u}/{REPO}.git"
+    def run(*a, cwd=None):
+        r = subprocess.run(list(a), cwd=cwd, capture_output=True, text=True)
+        if r.returncode != 0:
+            print("Gagal:", " ".join(a[:3]), (r.stderr or r.stdout)[-300:].replace(t, "***"))
+            return False
+        return True
+    print("Menyalin lewat git (lebih stabil untuk file besar)...")
+    if not run("git", "clone", "--depth", "1", url, repo):
+        return False
+    for n in os.listdir(repo):
+        if n != ".git":
+            p = os.path.join(repo, n)
+            shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+    shutil.copytree(root, repo, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git"))
+    run("git", "config", "user.email", "gtabox@local", cwd=repo)
+    run("git", "config", "user.name", "gtabox", cwd=repo)
+    if not run("git", "add", "-A", cwd=repo):
+        return False
+    run("git", "commit", "-m", "upload via gtabox", cwd=repo)
+    print("Push... (file besar, tunggu)")
+    if not run("git", "push", "origin", "HEAD:" + br, cwd=repo):
+        print("Token perlu scope: repo + workflow")
+        return False
+    print("Upload sukses! Build otomatis jalan. Cek menu 3 (Status).")
+    return True
+
+
 def upload(cfg):
     t, u = cfg["token"], cfg["user"]
     z = find_zip()
@@ -82,6 +114,10 @@ def upload(cfg):
         print("Gagal akses repo:", repo.get("message"))
         return
     br = repo["default_branch"]
+    if shutil.which("git"):
+        if upload_git(cfg, root, br):
+            return
+        print("Git gagal, coba lewat API...")
     code, ref = api("GET", f"/repos/{u}/{REPO}/git/ref/heads/{br}", t)
     if code != 200:
         print("Gagal baca branch:", ref.get("message"))

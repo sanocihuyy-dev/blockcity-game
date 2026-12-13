@@ -1,6 +1,7 @@
 class_name Util
 
 static var cache := {}
+static var hd_on := false
 
 static func mat(c: Color, rough := 0.85, unique := false) -> StandardMaterial3D:
 	var k := c.to_html() + str(rough)
@@ -141,6 +142,8 @@ static func kit(par: Node3D, nm: String, pos: Vector3, yaw: float) -> bool:
 	inst.position = -info["c"]
 	root.add_child(inst)
 	_vis(inst)
+	if hd_on:
+		hd_apply(inst)
 	var sb := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
@@ -158,3 +161,113 @@ static func _vis(n: Node) -> void:
 		n.visibility_range_end_margin = 20.0
 	for c in n.get_children():
 		_vis(c)
+
+# ---------- props (model bebas ukuran) ----------
+static var _ps := {}
+
+static func load_scene(path: String):
+	if _ps.has(path):
+		return _ps[path]
+	var r = null
+	if ResourceLoader.exists(path):
+		r = load(path)
+	_ps[path] = r
+	return r
+
+static func _aabb(n: Node, xf: Transform3D, out: Array) -> void:
+	if n is Node3D:
+		xf = xf * n.transform
+	if n is MeshInstance3D and n.mesh:
+		out.append(xf * n.mesh.get_aabb())
+	for c in n.get_children():
+		_aabb(c, xf, out)
+
+static func aabb_of(n: Node3D) -> AABB:
+	var out: Array = []
+	for c in n.get_children():
+		_aabb(c, Transform3D.IDENTITY, out)
+	if out.is_empty():
+		return AABB(Vector3.ZERO, Vector3.ONE)
+	var bb: AABB = out[0]
+	for i in range(1, out.size()):
+		bb = bb.merge(out[i])
+	return bb
+
+# pasang model, skala otomatis supaya sisi terpanjang = target (meter), dasar di y=0
+static func prop(par: Node, path: String, pos: Vector3, yaw: float, target: float, solid := false):
+	var ps = load_scene(path)
+	if ps == null:
+		return null
+	var inst: Node3D = ps.instantiate()
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = yaw
+	par.add_child(root)
+	root.add_child(inst)
+	var bb := aabb_of(inst)
+	var m := maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
+	var s := target / maxf(m, 0.0001)
+	inst.scale = Vector3.ONE * s
+	inst.position = Vector3(-(bb.position.x + bb.size.x / 2.0) * s, -bb.position.y * s, -(bb.position.z + bb.size.z / 2.0) * s)
+	if solid:
+		var sb := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = bb.size * s
+		cs.shape = bs
+		cs.position = Vector3(0, bb.size.y * s / 2.0, 0)
+		sb.add_child(cs)
+		root.add_child(sb)
+	return root
+
+# senjata: laras diarahkan ke +X, panjang = len meter
+static func weapon_node(path: String, length: float):
+	var ps = load_scene(path)
+	if ps == null:
+		return null
+	var inst: Node3D = ps.instantiate()
+	var w := Node3D.new()
+	w.add_child(inst)
+	var bb := aabb_of(inst)
+	if bb.size.z > bb.size.x * 1.2:
+		inst.rotation.y = PI / 2.0
+		bb = aabb_of(w)
+	var s := length / maxf(bb.size.x, 0.0001)
+	inst.scale = Vector3.ONE * s
+	var c := bb.get_center() * s
+	inst.position = Vector3(-c.x, -c.y, -c.z)
+	return w
+
+# tekstur HD dari paket hd_textures_N.dat (hanya dipakai di grafik Tinggi)
+static var _hds: Array = []
+static var _hd_tried := false
+
+static func hd_texture(name: String):
+	if not _hd_tried:
+		_hd_tried = true
+		for k in range(1, 5):
+			var zr := ZIPReader.new()
+			if zr.open("res://hd_textures_%d.dat" % k) == OK:
+				_hds.append(zr)
+	for zr in _hds:
+		if zr.file_exists(name):
+			var img := Image.new()
+			if img.load_png_from_buffer(zr.read_file(name)) != OK:
+				return null
+			img.generate_mipmaps()
+			return ImageTexture.create_from_image(img)
+	return null
+
+static func hd_apply(n: Node) -> void:
+	if n is MeshInstance3D:
+		for i in n.get_surface_override_material_count():
+			var m = n.get_active_material(i)
+			if m is StandardMaterial3D and m.albedo_texture and m.albedo_texture.resource_path != "":
+				var nm: String = m.albedo_texture.resource_path.get_file()
+				var t = hd_texture(nm)
+				if t:
+					var m2: StandardMaterial3D = m.duplicate()
+					m2.albedo_texture = t
+					n.set_surface_override_material(i, m2)
+	for c in n.get_children():
+		hd_apply(c)

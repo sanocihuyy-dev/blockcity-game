@@ -51,7 +51,8 @@ for y in range(H):
 # landmark (koordinat peta)
 LM = {"plaza": (42, 24), "cityhall": (38, 22), "gunshop": (45, 25), "garage": (33, 29), "hospital": (46, 21),
       "harbor": (34, 9), "lighthouse": (9, 9), "beach": (18, 8), "steelyard": (26, 35), "farm": (18, 42),
-      "airfield": (68, 8), "observatory": (66, 34)}
+      "airfield": (68, 8), "observatory": (66, 34),
+      "dealer": (40, 27), "burger": (37, 26), "minimart": (47, 27), "clothes": (36, 21), "diner": (44, 22)}
 for k, (x, y) in LM.items():
     if g[y][x] in '~rM': print("LANDMARK DI AIR/GUNUNG:", k, g[y][x], file=sys.stderr)
 # jalan

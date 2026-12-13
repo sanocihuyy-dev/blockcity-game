@@ -12,6 +12,8 @@ static func pick_role(farm: bool) -> String:
 
 static func chat(nm: String, role: String) -> Array:
 	var pool: Array = Lang.a("chat_" + role)
+	if pool.is_empty():
+		pool = Lang.a("chat_merchant")
 	var l: Array = [nm + ": " + Lang.a("greet").pick_random(), nm + ": " + pool.pick_random()]
 	if randf() < 0.5:
 		l.append(nm + ": " + pool.pick_random())
