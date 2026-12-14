@@ -75,10 +75,6 @@ def upload_git(cfg, root, br):
     print("Menyalin lewat git (lebih stabil untuk file besar)...")
     if not run("git", "clone", "--depth", "1", url, repo):
         return False
-    for n in os.listdir(repo):
-        if n != ".git":
-            p = os.path.join(repo, n)
-            shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
     shutil.copytree(root, repo, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git"))
     run("git", "config", "user.email", "gtabox@local", cwd=repo)
     run("git", "config", "user.name", "gtabox", cwd=repo)
@@ -93,17 +89,36 @@ def upload_git(cfg, root, br):
     return True
 
 
+def find_parts():
+    dirs = ["/sdcard/Download", "/sdcard/download", "/storage/emulated/0/Download", os.path.expanduser("~/storage/downloads")]
+    found = []
+    for n in ["blockcity_assets.zip", "blockcity_hd.zip", "blockcity_code.zip"]:
+        for d in dirs:
+            p = os.path.join(d, n)
+            if os.path.exists(p):
+                found.append(p)
+                break
+    return found
+
+
 def upload(cfg):
     t, u = cfg["token"], cfg["user"]
-    z = find_zip()
-    if not z:
-        print("Tidak ada file .zip di sdcard/Download. (Sudah termux-setup-storage?)")
-        return
-    print("Zip:", z)
+    parts = find_parts()
     tmp = tempfile.mkdtemp()
-    zipfile.ZipFile(z).extractall(tmp)
-    items = [i for i in os.listdir(tmp) if i != "__MACOSX"]
-    root = os.path.join(tmp, items[0]) if len(items) == 1 and os.path.isdir(os.path.join(tmp, items[0])) else tmp
+    if parts:
+        for p in parts:
+            print("Zip:", os.path.basename(p))
+            zipfile.ZipFile(p).extractall(tmp)
+        root = tmp
+    else:
+        z = find_zip()
+        if not z:
+            print("Tidak ada zip di sdcard/Download. (Sudah termux-setup-storage?)")
+            return
+        print("Zip:", z)
+        zipfile.ZipFile(z).extractall(tmp)
+        items = [i for i in os.listdir(tmp) if i != "__MACOSX"]
+        root = os.path.join(tmp, items[0]) if len(items) == 1 and os.path.isdir(os.path.join(tmp, items[0])) else tmp
     code, _ = api("GET", f"/repos/{u}/{REPO}", t)
     if code == 404:
         print("Membuat repo", REPO)

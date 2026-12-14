@@ -91,7 +91,7 @@ func _process(_d: float) -> void:
 		map_ov.queue_redraw()
 
 func _sym(n: String, c: Vector2, r: float, down: bool) -> void:
-	var col := {"tri": Color(0.3, 0.9, 0.55), "circle": Color(0.95, 0.35, 0.35), "cross": Color(0.4, 0.6, 1.0), "square": Color(0.95, 0.55, 0.85)}.get(n, Color.WHITE)
+	var col: Color = {"tri": Color(0.3, 0.9, 0.55), "circle": Color(0.95, 0.35, 0.35), "cross": Color(0.4, 0.6, 1.0), "square": Color(0.95, 0.55, 0.85)}.get(n, Color.WHITE)
 	hud.draw_circle(c, r, Color(0.08, 0.08, 0.12, 0.62 if down else 0.38))
 	hud.draw_arc(c, r, 0, TAU, 32, Color(1, 1, 1, 0.75), 2.5)
 	var k := r * 0.45
