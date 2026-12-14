@@ -7,26 +7,26 @@ var main
 var cam: Camera3D
 var rig: Node3D = null
 var box_model: Node3D = null
-var yaw := 0.0
-var pitch := -0.2
-var cam_mode := 0
-var orbit_t := 0.0
+var yaw = 0.0
+var pitch = -0.2
+var cam_mode = 0
+var orbit_t = 0.0
 var car = null
-var wi := 0
-var cooldown := 0.0
-var hp := 100.0
-var armed_t := 0.0
-var aim := false
-var act_anim := ""
-var act_t := 0.0
-var air_t := 0.0
-var walk_t := 0.0
-var grip := 0
+var wi = 0
+var cooldown = 0.0
+var hp = 100.0
+var armed_t = 0.0
+var aim = false
+var act_anim = ""
+var act_t = 0.0
+var air_t = 0.0
+var walk_t = 0.0
+var grip = 0
 var wnode: Node3D = null
-var wnode_i := -1
+var wnode_i = -1
 var pnode: Node3D = null
-var hands_amt := 0.0
-var weapons := [
+var hands_amt = 0.0
+var weapons = [
 	{"n": "Pistol", "dmg": 25.0, "rate": 0.35, "spread": 0.01, "pellets": 1, "owned": true},
 	{"n": "SMG", "dmg": 12.0, "rate": 0.09, "spread": 0.04, "pellets": 1, "owned": false},
 	{"n": "Shotgun", "dmg": 10.0, "rate": 0.8, "spread": 0.09, "pellets": 8, "owned": false},
@@ -35,8 +35,8 @@ var weapons := [
 ]
 
 func _ready() -> void:
-	var cs := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
+	var cs = CollisionShape3D.new()
+	var cap = CapsuleShape3D.new()
 	cap.radius = 0.35
 	cap.height = 1.8
 	cs.shape = cap
@@ -56,7 +56,7 @@ func _ready() -> void:
 
 func _nearest(group: String, r: float):
 	var best = null
-	var bd := r
+	var bd = r
 	for n in get_tree().get_nodes_in_group(group):
 		var d: float = n.global_position.distance_to(global_position)
 		if d < bd:
@@ -66,7 +66,7 @@ func _nearest(group: String, r: float):
 
 func next_weapon(dir: int) -> void:
 	for i in range(1, weapons.size() + 1):
-		var j := posmod(wi + i * dir, weapons.size())
+		var j = posmod(wi + i * dir, weapons.size())
 		if weapons[j]["owned"]:
 			wi = j
 			armed_t = 4.0
@@ -152,7 +152,7 @@ func _process(delta: float) -> void:
 	_camera(delta)
 
 func _prompt() -> void:
-	var s := ""
+	var s = ""
 	if car:
 		s = Lang.t("p_exit")
 	elif _nearest("pickups", 2.6):
@@ -247,8 +247,8 @@ func _exit_car() -> void:
 
 func _aim_target():
 	var best = null
-	var ba := 0.38
-	var f := -cam.global_transform.basis.z
+	var ba = 0.38
+	var f = -cam.global_transform.basis.z
 	for grp in ["npcs", "cops"]:
 		for n in get_tree().get_nodes_in_group(grp):
 			if n.dead or n.giver or n.shop != "":
@@ -256,7 +256,7 @@ func _aim_target():
 			var d: Vector3 = n.global_position + Vector3(0, 1.2, 0) - cam.global_position
 			if d.length() > 45.0 or d.length() < 1.5:
 				continue
-			var a := f.angle_to(d.normalized())
+			var a = f.angle_to(d.normalized())
 			if a < ba:
 				ba = a
 				best = n
@@ -268,9 +268,9 @@ func _shoot() -> void:
 	act_anim = "Pistol_Shoot"
 	act_t = 0.25
 	main.sfx.play(["shot1", "shot1", "shot2", "shot3", "shot3"][wi], [1.0, 1.4, 1.0, 1.0, 0.7][wi])
-	var space := get_world_3d().direct_space_state
-	var o := cam.global_position
-	var base := -cam.global_transform.basis.z
+	var space = get_world_3d().direct_space_state
+	var o = cam.global_position
+	var base = -cam.global_transform.basis.z
 	if main.auto_aim and aim and wi != 4:
 		var t = _aim_target()
 		if t:
@@ -279,11 +279,11 @@ func _shoot() -> void:
 		Fx.muzzle(main, wnode.global_position + base * 0.5)
 	for i in int(w["pellets"]):
 		var s: float = w["spread"] * (1.0 if aim else 2.5)
-		var d := base + cam.global_transform.basis.x * randf_range(-1, 1) * s + cam.global_transform.basis.y * randf_range(-1, 1) * s
+		var d = base + cam.global_transform.basis.x * randf_range(-1, 1) * s + cam.global_transform.basis.y * randf_range(-1, 1) * s
 		d = d.normalized()
-		var q := PhysicsRayQueryParameters3D.create(o, o + d * 150.0)
+		var q = PhysicsRayQueryParameters3D.create(o, o + d * 150.0)
 		q.exclude = [get_rid()]
-		var r := space.intersect_ray(q)
+		var r = space.intersect_ray(q)
 		if r:
 			var c = r.collider
 			if c and c.has_method("hit"):
@@ -292,14 +292,14 @@ func _shoot() -> void:
 
 func _camera(delta: float) -> void:
 	var target: Vector3 = (car.global_position if car else global_position) + Vector3(0, 1.4, 0)
-	var dist := 8.0 if car else 4.6
+	var dist = 8.0 if car else 4.6
 	if car:
 		var f: Vector3 = -car.global_transform.basis.z
 		if car.linear_velocity.length() > 2.0 and car.linear_velocity.dot(f) > 0.0 and ui.look_id == -1 and ui.get_look_rate().length() < 0.15:
 			yaw = lerp_angle(yaw, atan2(-f.x, -f.z), 1.5 * delta)
-	var y := yaw
-	var p := pitch
-	var fov := 72.0 + (clampf(car.linear_velocity.length() * 0.5, 0.0, 14.0) if car else 0.0)
+	var y = yaw
+	var p = pitch
+	var fov = 72.0 + (clampf(car.linear_velocity.length() * 0.5, 0.0, 14.0) if car else 0.0)
 	if cam_mode == 1:
 		orbit_t += delta * 0.35
 		y = yaw + orbit_t
@@ -317,14 +317,14 @@ func _camera(delta: float) -> void:
 				var td: Vector3 = (t.global_position - global_position)
 				yaw = lerp_angle(yaw, atan2(-td.x, -td.z), 3.0 * delta)
 	cam.fov = lerpf(cam.fov, fov, clampf(6.0 * delta, 0.0, 1.0))
-	var off := Basis(Vector3.UP, y) * Basis(Vector3.RIGHT, p) * Vector3(0.5 if aim else 0.0, 0, dist)
-	var want := target + off
+	var off = Basis(Vector3.UP, y) * Basis(Vector3.RIGHT, p) * Vector3(0.5 if aim else 0.0, 0, dist)
+	var want = target + off
 	var ex: Array[RID] = [get_rid()]
 	if car:
 		ex.append(car.get_rid())
-	var q := PhysicsRayQueryParameters3D.create(target, want)
+	var q = PhysicsRayQueryParameters3D.create(target, want)
 	q.exclude = ex
-	var h := get_world_3d().direct_space_state.intersect_ray(q)
+	var h = get_world_3d().direct_space_state.intersect_ray(q)
 	if h:
 		want = h.position + (target - want).normalized() * 0.3
 	cam.global_position = cam.global_position.lerp(want, clampf(12.0 * delta, 0.0, 1.0))
@@ -345,15 +345,15 @@ func _physics_process(delta: float) -> void:
 			_play("Driving_Loop", 0.2)
 		return
 	var m: Vector2 = ui.get_move() if not ui.ui_blocked else Vector2.ZERO
-	var dir := Basis(Vector3.UP, yaw) * Vector3(m.x, 0, m.y)
-	var sprint := ui.is_held("cross") and not aim
-	var top := 8.5 if sprint else (5.0 if m.length() > 0.55 else 2.2)
+	var dir = Basis(Vector3.UP, yaw) * Vector3(m.x, 0, m.y)
+	var sprint = ui.is_held("cross") and not aim
+	var top = 8.5 if sprint else (5.0 if m.length() > 0.55 else 2.2)
 	if aim:
 		top = 2.4
-	var k := minf(1.0, 12.0 * delta)
+	var k = minf(1.0, 12.0 * delta)
 	velocity.x = lerpf(velocity.x, dir.x * top, k)
 	velocity.z = lerpf(velocity.z, dir.z * top, k)
-	var floor_now := is_on_floor()
+	var floor_now = is_on_floor()
 	if floor_now:
 		if ui.is_held("square") and not ui.ui_blocked:
 			velocity.y = 6.5
@@ -370,9 +370,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 20.0 * delta
 		air_t += delta
 	move_and_slide()
-	var spd := Vector2(velocity.x, velocity.z).length()
+	var spd = Vector2(velocity.x, velocity.z).length()
 	if rig:
-		var face := rig.rotation.y
+		var face = rig.rotation.y
 		if aim:
 			face = yaw + PI
 		elif spd > 0.5:

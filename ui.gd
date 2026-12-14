@@ -1,46 +1,46 @@
 extends CanvasLayer
 
 var main
-var held := {}
-var tapped := {}
-var sticks := {"l": {"c": Vector2.ZERO, "r": 100.0, "id": -1, "v": Vector2.ZERO}, "r": {"c": Vector2.ZERO, "r": 100.0, "id": -1, "v": Vector2.ZERO}}
-var look_id := -1
-var look := Vector2.ZERO
-var slow_latch := false
-var btns := {}
+var held = {}
+var tapped = {}
+var sticks = {"l": {"c": Vector2.ZERO, "r": 100.0, "id": -1, "v": Vector2.ZERO}, "r": {"c": Vector2.ZERO, "r": 100.0, "id": -1, "v": Vector2.ZERO}}
+var look_id = -1
+var look = Vector2.ZERO
+var slow_latch = false
+var btns = {}
 var hud: Control
-var ui_blocked := false
-var hud_visible := true
-var info := ""
-var quest_text := ""
-var prompt := ""
-var in_car := false
-var boot_text := ""
-var hp := 100.0
-var wanted := 0
-var banner := ""
-var banner_t := 0.0
-var timer_text := ""
-var atm_on := false
-var atm_dir := 0
-var atm_prog := 0
-var atm_total := 5
-var atm_frac := 1.0
-var mm_pos := Vector2.ZERO
-var mm_goal := Vector2.ZERO
-var mm_has_goal := false
-var mm_yaw := 0.0
+var ui_blocked = false
+var hud_visible = true
+var info = ""
+var quest_text = ""
+var prompt = ""
+var in_car = false
+var boot_text = ""
+var hp = 100.0
+var wanted = 0
+var banner = ""
+var banner_t = 0.0
+var timer_text = ""
+var atm_on = false
+var atm_dir = 0
+var atm_prog = 0
+var atm_total = 5
+var atm_frac = 1.0
+var mm_pos = Vector2.ZERO
+var mm_goal = Vector2.ZERO
+var mm_has_goal = false
+var mm_yaw = 0.0
 var mm_lms: Array = []
 var dlg_panel: PanelContainer
 var dlg_label: Label
 var dlg_btn: Button
 var dlg_lines: Array = []
-var dlg_cb := Callable()
+var dlg_cb = Callable()
 var phone: Control
 var phone_box: VBoxContainer
-var phone_open := false
-var phone_msg := ""
-var cur_page := "home"
+var phone_open = false
+var phone_msg = ""
+var cur_page = "home"
 var map_ov: Control = null
 var shop: PanelContainer = null
 var menu: PanelContainer = null
@@ -58,13 +58,13 @@ func _ready() -> void:
 	_build_phone()
 
 func _layout() -> void:
-	var s := get_viewport().get_visible_rect().size
-	var mid := s.y * 0.44
-	var low := s.y - 125.0
+	var s = get_viewport().get_visible_rect().size
+	var mid = s.y * 0.44
+	var low = s.y - 125.0
 	sticks["l"]["c"] = Vector2(265, low)
 	sticks["r"]["c"] = Vector2(s.x - 265, low)
-	var dc := Vector2(150, mid)
-	var fc := Vector2(s.x - 150, mid)
+	var dc = Vector2(150, mid)
+	var fc = Vector2(s.x - 150, mid)
 	btns = {
 		"up": [dc + Vector2(0, -50), 30.0, "up"], "down": [dc + Vector2(0, 50), 30.0, "down"],
 		"left": [dc + Vector2(-50, 0), 30.0, "left"], "right": [dc + Vector2(50, 0), 30.0, "right"],
@@ -94,7 +94,7 @@ func _sym(n: String, c: Vector2, r: float, down: bool) -> void:
 	var col: Color = {"tri": Color(0.3, 0.9, 0.55), "circle": Color(0.95, 0.35, 0.35), "cross": Color(0.4, 0.6, 1.0), "square": Color(0.95, 0.55, 0.85)}.get(n, Color.WHITE)
 	hud.draw_circle(c, r, Color(0.08, 0.08, 0.12, 0.62 if down else 0.38))
 	hud.draw_arc(c, r, 0, TAU, 32, Color(1, 1, 1, 0.75), 2.5)
-	var k := r * 0.45
+	var k = r * 0.45
 	match n:
 		"tri":
 			hud.draw_polyline(PackedVector2Array([c + Vector2(0, -k), c + Vector2(k, k * 0.8), c + Vector2(-k, k * 0.8), c + Vector2(0, -k)]), col, 3.5)
@@ -115,8 +115,8 @@ func _sym(n: String, c: Vector2, r: float, down: bool) -> void:
 			hud.draw_colored_polygon(PackedVector2Array([c + Vector2(k, 0), c + Vector2(-k * 0.7, k), c + Vector2(-k * 0.7, -k)]), Color.WHITE)
 
 func _draw_hud() -> void:
-	var f := ThemeDB.fallback_font
-	var vs := get_viewport().get_visible_rect().size
+	var f = ThemeDB.fallback_font
+	var vs = get_viewport().get_visible_rect().size
 	if boot_text != "":
 		hud.draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.85))
 		hud.draw_string(f, Vector2(0, vs.y / 2), boot_text, HORIZONTAL_ALIGNMENT_CENTER, vs.x, 30, Color.WHITE)
@@ -149,9 +149,9 @@ func _draw_hud() -> void:
 	hud.draw_rect(Rect2(150, 82, 220.0 * clampf(hp / 100.0, 0.0, 1.0), 14), Color(0.9, 0.2, 0.2))
 	for i in wanted:
 		hud.draw_circle(Vector2(vs.x - 160 - i * 30, 40), 11, Color(1, 0.85, 0.1))
-	var mc := Vector2(vs.x / 2.0 - 330, 210)
+	var mc = Vector2(vs.x / 2.0 - 330, 210)
 	mc = Vector2(150, 200)
-	var sc := 0.12
+	var sc = 0.12
 	hud.draw_circle(mc, 80.0, Color(0, 0, 0, 0.45))
 	hud.draw_arc(mc, 80.0, 0, TAU, 40, Color(1, 1, 1, 0.7), 2.0)
 	for l in mm_lms:
@@ -159,9 +159,9 @@ func _draw_hud() -> void:
 		if lo.length() < 76.0:
 			hud.draw_circle(mc + lo, 3, Color(1, 0.9, 0.3))
 	if mm_has_goal:
-		var go := ((mm_goal - mm_pos) * sc * 0.8).limit_length(74.0)
+		var go = ((mm_goal - mm_pos) * sc * 0.8).limit_length(74.0)
 		hud.draw_circle(mc + go, 5, Color(1, 0.2, 0.2))
-	var fw := Vector2(-sin(mm_yaw), -cos(mm_yaw))
+	var fw = Vector2(-sin(mm_yaw), -cos(mm_yaw))
 	hud.draw_colored_polygon(PackedVector2Array([mc + fw * 10.0, mc + fw.rotated(2.5) * 7.0, mc + fw.rotated(-2.5) * 7.0]), Color.WHITE)
 	if timer_text != "":
 		hud.draw_string(f, Vector2(0, 150), timer_text, HORIZONTAL_ALIGNMENT_CENTER, vs.x, 40, Color(1, 0.9, 0.3))
@@ -170,13 +170,13 @@ func _draw_hud() -> void:
 		hud.draw_string(f, Vector2(0, vs.y - 30), prompt, HORIZONTAL_ALIGNMENT_CENTER, vs.x, 24, Color(1, 1, 0.5))
 
 func _draw_atm(f: Font, vs: Vector2) -> void:
-	var c := vs / 2.0
+	var c = vs / 2.0
 	hud.draw_rect(Rect2(c - Vector2(230, 190), Vector2(460, 380)), Color(0.05, 0.08, 0.12, 0.9))
 	hud.draw_string(f, Vector2(c.x - 230, c.y - 150), Lang.t("atm_hack"), HORIZONTAL_ALIGNMENT_CENTER, 460, 30, Color(0.4, 1, 0.6))
-	var v := [Vector2(0, -1), Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0)][atm_dir]
-	var tip := c + v * 70.0
-	var base := c - v * 50.0
-	var side := Vector2(-v.y, v.x) * 45.0
+	var v = [Vector2(0, -1), Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0)][atm_dir]
+	var tip = c + v * 70.0
+	var base = c - v * 50.0
+	var side = Vector2(-v.y, v.x) * 45.0
 	hud.draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), Color(1, 0.9, 0.2))
 	hud.draw_rect(Rect2(c.x - 180, c.y + 100, 360.0 * atm_frac, 16), Color(1, 0.4, 0.3))
 	for i in atm_total:
@@ -192,14 +192,14 @@ func _input(e: InputEvent) -> void:
 		if e.index == look_id:
 			look += e.relative
 	elif e is InputEventKey and not e.echo:
-		var km := {KEY_E: "circle", KEY_F: "tri", KEY_Q: "l1", KEY_R: "r1", KEY_TAB: "select", KEY_ESCAPE: "start", KEY_T: "slow", KEY_UP: "up", KEY_DOWN: "down", KEY_LEFT: "left", KEY_RIGHT: "right"}
+		var km = {KEY_E: "circle", KEY_F: "tri", KEY_Q: "l1", KEY_R: "r1", KEY_TAB: "select", KEY_ESCAPE: "start", KEY_T: "slow", KEY_UP: "up", KEY_DOWN: "down", KEY_LEFT: "left", KEY_RIGHT: "right"}
 		if e.pressed and km.has(e.keycode):
 			tapped[km[e.keycode]] = true
 
 func _touch(idx: int, pos: Vector2, pressed: bool) -> void:
 	if pressed:
 		for n in btns:
-			var ok := (n == "start" and menu != null) or (atm_on and n in ["up", "down", "left", "right"])
+			var ok = (n == "start" and menu != null) or (atm_on and n in ["up", "down", "left", "right"])
 			if ui_blocked and not ok:
 				continue
 			if pos.distance_to(btns[n][0]) <= btns[n][1] + 6.0:
@@ -235,7 +235,7 @@ func is_held(n: String) -> bool:
 	return (n == "cross" and Input.is_key_pressed(KEY_SHIFT)) or (n == "square" and Input.is_key_pressed(KEY_SPACE)) or (n == "r2" and Input.is_key_pressed(KEY_G)) or (n == "l2" and Input.is_key_pressed(KEY_H))
 
 func get_move() -> Vector2:
-	var kb := Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+	var kb = Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
 	return (sticks["l"]["v"] + kb).limit_length(1.0)
 
 func get_look_rate() -> Vector2:
@@ -249,7 +249,7 @@ func _reset_touch() -> void:
 	held.clear()
 
 func _sb(bg: Color, rad: int, border := Color(0, 0, 0, 0), bw := 0) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
+	var s = StyleBoxFlat.new()
 	s.bg_color = bg
 	s.set_corner_radius_all(rad)
 	s.border_color = border
@@ -261,7 +261,7 @@ func _sb(bg: Color, rad: int, border := Color(0, 0, 0, 0), bw := 0) -> StyleBoxF
 	return s
 
 func _btn(text: String, cb: Callable, col := Color(0.2, 0.35, 0.7), size := 20) -> Button:
-	var b := Button.new()
+	var b = Button.new()
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
 	b.add_theme_stylebox_override("normal", _sb(col, 14))
@@ -273,7 +273,7 @@ func _btn(text: String, cb: Callable, col := Color(0.2, 0.35, 0.7), size := 20) 
 	return b
 
 func _lbl(text: String, size := 20, col := Color.WHITE) -> Label:
-	var l := Label.new()
+	var l = Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
@@ -287,7 +287,7 @@ func _build_dialog() -> void:
 	dlg_panel.add_theme_stylebox_override("panel", _sb(Color(0.05, 0.06, 0.1, 0.92), 18, Color(1, 1, 1, 0.3), 2))
 	add_child(dlg_panel)
 	dlg_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 20)
-	var vb := VBoxContainer.new()
+	var vb = VBoxContainer.new()
 	dlg_panel.add_child(vb)
 	dlg_label = Label.new()
 	dlg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -322,11 +322,11 @@ func _build_phone() -> void:
 	phone.size = Vector2(340, 620)
 	phone.visible = false
 	add_child(phone)
-	var body := Panel.new()
+	var body = Panel.new()
 	body.set_anchors_preset(Control.PRESET_FULL_RECT)
 	body.add_theme_stylebox_override("panel", _sb(Color(0.03, 0.03, 0.04), 44, Color(0.5, 0.5, 0.55), 4))
 	phone.add_child(body)
-	var scr := Panel.new()
+	var scr = Panel.new()
 	scr.position = Vector2(12, 14)
 	scr.size = Vector2(316, 592)
 	scr.add_theme_stylebox_override("panel", _sb(Color(0.07, 0.1, 0.2), 32))
@@ -344,11 +344,11 @@ func _clear_phone() -> void:
 	map_ov = null
 
 func _status() -> void:
-	var hb := HBoxContainer.new()
-	var l := _lbl(main.clock_text(), 16, Color(0.8, 0.85, 1))
+	var hb = HBoxContainer.new()
+	var l = _lbl(main.clock_text(), 16, Color(0.8, 0.85, 1))
 	l.custom_minimum_size = Vector2(150, 0)
 	hb.add_child(l)
-	var r := _lbl("5G  100%", 16, Color(0.8, 0.85, 1))
+	var r = _lbl("5G  100%", 16, Color(0.8, 0.85, 1))
 	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	r.custom_minimum_size = Vector2(130, 0)
 	hb.add_child(r)
@@ -363,27 +363,27 @@ func phone_page(pg: String) -> void:
 	_clear_phone()
 	_status()
 	if pg == "home":
-		var clock := _lbl(main.clock_text(), 56)
+		var clock = _lbl(main.clock_text(), 56)
 		clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		phone_box.add_child(clock)
-		var grid := GridContainer.new()
+		var grid = GridContainer.new()
 		grid.columns = 3
 		grid.add_theme_constant_override("h_separation", 14)
 		grid.add_theme_constant_override("v_separation", 14)
-		var apps := [["maps", "MAP", Color(0.2, 0.6, 0.35)], ["jobs", "JOB", Color(0.9, 0.55, 0.15)], ["taxi", "CAB", Color(0.85, 0.7, 0.05)], ["cam", "CAM", Color(0.7, 0.25, 0.6)], ["stats", "STAT", Color(0.25, 0.5, 0.9)], ["set", "SET", Color(0.5, 0.5, 0.56)]]
+		var apps = [["maps", "MAP", Color(0.2, 0.6, 0.35)], ["jobs", "JOB", Color(0.9, 0.55, 0.15)], ["taxi", "CAB", Color(0.85, 0.7, 0.05)], ["cam", "CAM", Color(0.7, 0.25, 0.6)], ["stats", "STAT", Color(0.25, 0.5, 0.9)], ["set", "SET", Color(0.5, 0.5, 0.56)]]
 		for a in apps:
-			var v := VBoxContainer.new()
+			var v = VBoxContainer.new()
 			var pgid: String = a[0]
-			var b := _btn(a[1], phone_page.bind(pgid), a[2], 22)
+			var b = _btn(a[1], phone_page.bind(pgid), a[2], 22)
 			b.custom_minimum_size = Vector2(86, 86)
 			v.add_child(b)
-			var nl := _lbl(Lang.t("ph_" + pgid), 15)
+			var nl = _lbl(Lang.t("ph_" + pgid), 15)
 			nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			nl.custom_minimum_size = Vector2(86, 0)
 			v.add_child(nl)
 			grid.add_child(v)
 		phone_box.add_child(grid)
-		var sp := Control.new()
+		var sp = Control.new()
 		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		phone_box.add_child(sp)
 		phone_box.add_child(_btn(Lang.t("close"), toggle_phone, Color(0.6, 0.2, 0.2)))
@@ -391,13 +391,13 @@ func phone_page(pg: String) -> void:
 	phone_box.add_child(_lbl(Lang.t("ph_" + pg), 26, Color(1, 0.9, 0.5)))
 	match pg:
 		"maps":
-			var tr := TextureRect.new()
+			var tr = TextureRect.new()
 			tr.texture = main.world.map_tex
 			tr.custom_minimum_size = Vector2(292, 204)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_SCALE
 			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			var ov := Control.new()
+			var ov = Control.new()
 			ov.set_anchors_preset(Control.PRESET_FULL_RECT)
 			ov.draw.connect(_draw_map.bind(ov))
 			tr.add_child(ov)
@@ -426,7 +426,7 @@ func phone_page(pg: String) -> void:
 	if phone_msg != "":
 		phone_box.add_child(_lbl(phone_msg, 17, Color(1, 0.85, 0.4)))
 		phone_msg = ""
-	var sp2 := Control.new()
+	var sp2 = Control.new()
 	sp2.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	phone_box.add_child(sp2)
 	phone_box.add_child(_btn(Lang.t("back"), phone_page.bind("home"), Color(0.3, 0.3, 0.38)))
@@ -447,7 +447,7 @@ func toggle_phone() -> void:
 	phone_open = not phone_open
 	_recalc()
 	_reset_touch()
-	var vs := get_viewport().get_visible_rect().size
+	var vs = get_viewport().get_visible_rect().size
 	if phone_open:
 		phone_msg = ""
 		phone_page("home")
@@ -455,7 +455,7 @@ func toggle_phone() -> void:
 		phone.position = Vector2(vs.x - 370, vs.y)
 		create_tween().tween_property(phone, "position:y", maxf(10.0, vs.y - 640.0), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
-		var tw := create_tween()
+		var tw = create_tween()
 		tw.tween_property(phone, "position:y", vs.y, 0.25)
 		tw.tween_callback(func(): phone.visible = false)
 
@@ -465,17 +465,17 @@ func show_shop(title: String, cash: int, rows: Array, msg: String) -> void:
 	shop = PanelContainer.new()
 	shop.add_theme_stylebox_override("panel", _sb(Color(0.06, 0.07, 0.12, 0.96), 20, Color(1, 1, 1, 0.35), 2))
 	add_child(shop)
-	var vb := VBoxContainer.new()
+	var vb = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	shop.add_child(vb)
 	vb.add_child(_lbl(title, 28, Color(1, 0.9, 0.5)))
 	vb.add_child(_lbl(Lang.t("cash") % cash, 22, Color(0.6, 1, 0.6)))
 	for r in rows:
-		var hb := HBoxContainer.new()
-		var l := _lbl(r["t"], 20)
+		var hb = HBoxContainer.new()
+		var l = _lbl(r["t"], 20)
 		l.custom_minimum_size = Vector2(300, 0)
 		hb.add_child(l)
-		var b := _btn(r["b"], r["cb"], Color(0.2, 0.5, 0.3), 19)
+		var b = _btn(r["b"], r["cb"], Color(0.2, 0.5, 0.3), 19)
 		b.custom_minimum_size = Vector2(150, 46)
 		b.disabled = not r["on"]
 		hb.add_child(b)
@@ -502,12 +502,12 @@ func show_menu(title: String, rows: Array, extra: String) -> void:
 	menu = PanelContainer.new()
 	menu.add_theme_stylebox_override("panel", _sb(Color(0.06, 0.07, 0.12, 0.97), 22, Color(1, 1, 1, 0.35), 2))
 	add_child(menu)
-	var vb := VBoxContainer.new()
+	var vb = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
 	menu.add_child(vb)
 	vb.add_child(_lbl(title, 30, Color(1, 0.9, 0.5)))
 	for r in rows:
-		var b := _btn(r["t"], r["cb"], Color(0.22, 0.38, 0.7), 20)
+		var b = _btn(r["t"], r["cb"], Color(0.22, 0.38, 0.7), 20)
 		b.custom_minimum_size = Vector2(440, 48)
 		vb.add_child(b)
 	if extra != "":

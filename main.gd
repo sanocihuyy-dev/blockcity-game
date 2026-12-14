@@ -13,29 +13,29 @@ var env: Environment
 var sun: DirectionalLight3D
 var sky_mat: ProceduralSkyMaterial
 var sfx
-var ready_ok := false
-var money := 0
-var kills := 0
-var total_kills := 0
-var qi := -1
-var q_next := 0
-var msg_t := 0.0
-var msg_txt := ""
-var tod := 0.15
-var day_k := 1.0
-var qual := 0
-var save_t := 20.0
-var auto_aim := true
-var blood := true
-var wanted := 0
-var wanted_t := 0.0
-var cops_hostile := false
-var cop_t := 0.0
-var rob := {}
-var closed := {}
-var atm := {}
-var taxi_t := -1.0
-var dead_t := -1.0
+var ready_ok = false
+var money = 0
+var kills = 0
+var total_kills = 0
+var qi = -1
+var q_next = 0
+var msg_t = 0.0
+var msg_txt = ""
+var tod = 0.15
+var day_k = 1.0
+var qual = 0
+var save_t = 20.0
+var auto_aim = true
+var blood = true
+var wanted = 0
+var wanted_t = 0.0
+var cops_hostile = false
+var cop_t = 0.0
+var rob = {}
+var closed = {}
+var atm = {}
+var taxi_t = -1.0
+var dead_t = -1.0
 
 func _ready() -> void:
 	_env()
@@ -71,12 +71,12 @@ func _ready() -> void:
 		lms.append(Vector2(lp.x, lp.z))
 	ui.mm_lms = lms
 	marker = MeshInstance3D.new()
-	var cm := CylinderMesh.new()
+	var cm = CylinderMesh.new()
 	cm.top_radius = 2.5
 	cm.bottom_radius = 2.5
 	cm.height = 60.0
 	marker.mesh = cm
-	var mm := StandardMaterial3D.new()
+	var mm = StandardMaterial3D.new()
 	mm.albedo_color = Color(1, 0.1, 0.1, 0.4)
 	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -88,10 +88,10 @@ func _ready() -> void:
 	ready_ok = true
 
 func _env() -> void:
-	var we := WorldEnvironment.new()
+	var we = WorldEnvironment.new()
 	env = Environment.new()
-	var sky := Sky.new()
-	var psm := ProceduralSkyMaterial.new()
+	var sky = Sky.new()
+	var psm = ProceduralSkyMaterial.new()
 	sky_mat = psm
 	sky.sky_material = psm
 	env.sky = sky
@@ -120,8 +120,8 @@ func apply_quality() -> void:
 
 func _daynight(delta: float) -> void:
 	tod = fposmod(tod + delta / 480.0, 1.0)
-	var h := sin(tod * TAU)
-	var k := clampf(h * 2.0 + 0.5, 0.0, 1.0)
+	var h = sin(tod * TAU)
+	var k = clampf(h * 2.0 + 0.5, 0.0, 1.0)
 	day_k = k
 	sun.rotation_degrees = Vector3(-h * 70.0, -30, 0)
 	sun.light_energy = clampf(h * 1.6, 0.0, 1.1)
@@ -137,15 +137,15 @@ func _save() -> void:
 	var owned: Array = []
 	for w in player.weapons:
 		owned.append(w["owned"])
-	var d := {"money": money, "q_next": q_next, "qi": qi, "kills": kills, "tk": total_kills, "qual": qual, "tod": tod, "x": gp.x, "z": gp.z, "guns": owned, "wi": player.wi, "lang": Lang.code, "aim": auto_aim, "blood": blood, "grip": player.grip, "closed": closed}
-	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+	var d = {"money": money, "q_next": q_next, "qi": qi, "kills": kills, "tk": total_kills, "qual": qual, "tod": tod, "x": gp.x, "z": gp.z, "guns": owned, "wi": player.wi, "lang": Lang.code, "aim": auto_aim, "blood": blood, "grip": player.grip, "closed": closed}
+	var f = FileAccess.open("user://save.json", FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
 
 func _load() -> void:
 	if not FileAccess.file_exists("user://save.json"):
 		return
-	var f := FileAccess.open("user://save.json", FileAccess.READ)
+	var f = FileAccess.open("user://save.json", FileAccess.READ)
 	var d = JSON.parse_string(f.get_as_text())
 	if typeof(d) != TYPE_DICTIONARY:
 		return
@@ -164,7 +164,7 @@ func _load() -> void:
 	var cl = d.get("closed", {})
 	if typeof(cl) == TYPE_DICTIONARY:
 		closed = cl
-	var lg := str(d.get("lang", "en"))
+	var lg = str(d.get("lang", "en"))
 	Lang.code = lg if (lg == "en" or lg == "id") else "en"
 	var g: Array = d.get("guns", [])
 	for i in mini(g.size(), player.weapons.size()):
@@ -172,8 +172,8 @@ func _load() -> void:
 	player.wi = clampi(int(d.get("wi", 0)), 0, player.weapons.size() - 1)
 	if not player.weapons[player.wi]["owned"]:
 		player.wi = 0
-	var x := float(d.get("x", 0.0))
-	var z := float(d.get("z", 0.0))
+	var x = float(d.get("x", 0.0))
+	var z = float(d.get("z", 0.0))
 	var t: String = world.terrain(world._ci(x), world._ci(z))
 	if t != "~" and t != "r" and t != "M":
 		player.position = Vector3(x, 1.5, z)
@@ -201,15 +201,15 @@ func player_speed() -> float:
 	return Vector2(player.velocity.x, player.velocity.z).length()
 
 func can_see(from: Node3D, pp: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(from.global_position + Vector3(0, 1.4, 0), pp + Vector3(0, 1.0, 0))
+	var q = PhysicsRayQueryParameters3D.create(from.global_position + Vector3(0, 1.4, 0), pp + Vector3(0, 1.0, 0))
 	q.exclude = [from.get_rid()]
-	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	var r = get_world_3d().direct_space_state.intersect_ray(q)
 	if r.is_empty():
 		return true
 	return r.collider == player or r.collider == player.car
 
 func jobs_text() -> String:
-	var s := ""
+	var s = ""
 	if qi >= 0:
 		s = Lang.t("j_active") % Lang.t("q%d_t" % qi)
 	elif q_next < Dlg.QUESTS.size():
@@ -219,7 +219,7 @@ func jobs_text() -> String:
 	return s + "\n\n" + Lang.t("j_count") % [q_next, Dlg.QUESTS.size()]
 
 func stats_text() -> String:
-	var n := 0
+	var n = 0
 	for w in player.weapons:
 		if w["owned"]:
 			n += 1
@@ -278,12 +278,12 @@ func _complete() -> void:
 	ui.show_dialog([Lang.t("job_done") % rw])
 
 func _dir(a: Vector3, b: Vector3) -> String:
-	var d := Vector2(b.x - a.x, b.z - a.z)
+	var d = Vector2(b.x - a.x, b.z - a.z)
 	var names: Array = Lang.a("dirs")
-	var idx := int(round(rad_to_deg(atan2(d.x, -d.y)) / 45.0)) % 8
+	var idx = int(round(rad_to_deg(atan2(d.x, -d.y)) / 45.0)) % 8
 	if idx < 0:
 		idx += 8
-	var dist := d.length()
+	var dist = d.length()
 	return "%s %s" % [names[idx], ("%d m" % int(dist)) if dist < 1000.0 else ("%.1f km" % (dist / 1000.0))]
 
 func _zero(b) -> void:
@@ -303,8 +303,8 @@ func _process(delta: float) -> void:
 	msg_t -= delta
 	_daynight(delta)
 	var car = player.car
-	var spd0 := 0.0
-	var lat := 0.0
+	var spd0 = 0.0
+	var lat = 0.0
 	if car:
 		spd0 = car.linear_velocity.length()
 		lat = absf(car.linear_velocity.dot(car.global_transform.basis.x))
@@ -328,7 +328,7 @@ func _process(delta: float) -> void:
 		_zero(body)
 		msg_t = 2.5
 		msg_txt = Lang.t("water")
-	var sp := ""
+	var sp = ""
 	if car:
 		sp = "%d %s" % [int(spd0 * 3.6), Lang.t("kmh")]
 	ui.info = "$%d   %s   %s   %s%s" % [money, player.weapons[player.wi]["n"], sp, clock_text(), ("   " + msg_txt) if msg_t > 0.0 else ""]
@@ -344,7 +344,7 @@ func _process(delta: float) -> void:
 	if taxi_t > 0.0:
 		taxi_t -= delta
 		if taxi_t <= 0.0:
-			var t := Vector3(marker.position.x, 1.8, marker.position.z + 24.0)
+			var t = Vector3(marker.position.x, 1.8, marker.position.z + 24.0)
 			body.global_position = t
 			_zero(body)
 			player.global_position = t
@@ -355,7 +355,7 @@ func _process(delta: float) -> void:
 			_respawn("hosp")
 
 func _quest_hint(gp: Vector3) -> void:
-	var hint := ""
+	var hint = ""
 	marker.visible = false
 	if qi >= 0:
 		var q: Dictionary = Dlg.QUESTS[qi]
@@ -399,13 +399,13 @@ func _cops_tick(delta: float) -> void:
 		cop_t -= delta
 		if cop_t <= 0.0:
 			cop_t = 2.5
-			var cops := get_tree().get_nodes_in_group("cops")
+			var cops = get_tree().get_nodes_in_group("cops")
 			if cops.size() < wanted * 2:
 				var rp = world.road_pos(player_pos(), 45.0, 75.0)
 				if rp:
 					world.spawn_cop(rp["pos"] + Vector3(0, 0.3, 0))
 			if wanted >= 2:
-				var has := false
+				var has = false
 				for c in get_tree().get_nodes_in_group("cars"):
 					if c.kind == "police" and c.chase:
 						has = true
@@ -423,7 +423,7 @@ func _cops_tick(delta: float) -> void:
 				c.ai = false
 
 func busted() -> void:
-	var fine := mini(money, 300 + 150 * wanted)
+	var fine = mini(money, 300 + 150 * wanted)
 	money -= fine
 	banner(Lang.t("busted"))
 	_respawn("city")
@@ -448,14 +448,14 @@ func _respawn(where: String) -> void:
 	ui.atm_on = false
 	ui._recalc()
 	if where == "hosp":
-		var bill := mini(money, 200)
+		var bill = mini(money, 200)
 		money -= bill
 		ui.show_dialog([Lang.t("hosp") % bill])
 	world.load_now()
 
 # ---------------- Rampok toko ----------------
 func spawn_money(pos: Vector3, amount: int) -> void:
-	var n := Node3D.new()
+	var n = Node3D.new()
 	add_child(n)
 	n.position = pos
 	n.add_to_group("pickups")
@@ -471,7 +471,7 @@ func _rob_tick(delta: float) -> void:
 		if player.aim and not player.car and not ui.ui_blocked:
 			var cl = player._nearest("clerk", 7.0)
 			if cl and not cl.dead and store_open(cl.store):
-				var f := -player.cam.global_transform.basis.z
+				var f = -player.cam.global_transform.basis.z
 				if f.angle_to((cl.global_position + Vector3(0, 1.2, 0) - player.cam.global_position).normalized()) < 0.5:
 					rob = {"state": "hands", "t": 1.6, "clerk": cl, "store": cl.store, "amount": 0}
 					cl.set_hands(true)
@@ -499,7 +499,7 @@ func _rob_tick(delta: float) -> void:
 					if r.get_meta("store") == rob["store"]:
 						reg = r
 				if reg:
-					var amt := randi_range(250, 650)
+					var amt = randi_range(250, 650)
 					spawn_money(reg.global_position + Vector3(0, 0.1, 0.9), amt)
 					rob["amount"] = amt
 				rob["state"] = "pick"
@@ -548,7 +548,7 @@ func atm_active() -> bool:
 	return not atm.is_empty() and atm.get("on", false)
 
 func atm_start(a) -> void:
-	var key := "atm_%d_%d" % [int(a.global_position.x), int(a.global_position.z)]
+	var key = "atm_%d_%d" % [int(a.global_position.x), int(a.global_position.z)]
 	if not store_open(key):
 		banner(Lang.t("atm_used") % int((float(closed[key]) - Time.get_unix_time_from_system()) / 60.0))
 		return
@@ -578,11 +578,11 @@ func _atm_tick(delta: float) -> void:
 	ui.atm_dir = atm["dir"]
 	ui.atm_prog = atm["prog"]
 	ui.atm_frac = clampf(atm["t"] / (1.6 - 0.12 * atm["prog"]), 0.0, 1.0)
-	var pressed := -1
+	var pressed = -1
 	for i in 4:
 		if ui.consume(["up", "down", "left", "right"][i]):
 			pressed = i
-	var fail := false
+	var fail = false
 	if pressed >= 0:
 		if pressed == atm["dir"]:
 			atm["prog"] += 1
@@ -621,7 +621,7 @@ func open_shop(kind: String, msg := "") -> void:
 	if kind == "gunshop":
 		for k in player.weapons.size():
 			var w: Dictionary = player.weapons[k]
-			var row := {"t": "%s   dmg %d" % [w["n"], int(w["dmg"])], "on": true}
+			var row = {"t": "%s   dmg %d" % [w["n"], int(w["dmg"])], "on": true}
 			if w["owned"]:
 				row["b"] = Lang.t("equipped") if player.wi == k else Lang.t("equip")
 				row["cb"] = _equip.bind(k)
@@ -704,7 +704,7 @@ func _onoff(v: bool) -> String:
 	return Lang.t("on" if v else "off")
 
 func _show_menu() -> void:
-	var rows := [
+	var rows = [
 		{"t": Lang.t("set_aim") % _onoff(auto_aim), "cb": menu_do.bind("aim")},
 		{"t": Lang.t("set_blood") % _onoff(blood), "cb": menu_do.bind("blood")},
 		{"t": "Language: " + ("English" if Lang.code == "en" else "Bahasa Indonesia"), "cb": menu_do.bind("lang")},
@@ -717,7 +717,7 @@ func _show_menu() -> void:
 	ui.show_menu(Lang.t("set_title"), rows, "")
 
 func menu_do(a: String) -> void:
-	var extra := ""
+	var extra = ""
 	match a:
 		"aim":
 			auto_aim = not auto_aim
