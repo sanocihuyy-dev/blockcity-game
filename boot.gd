@@ -1,7 +1,7 @@
 extends Node
 
 func _ready() -> void:
-	var names := ["util", "rig", "lang", "dialog", "fx", "manifest", "mapdata", "door", "sfx", "car", "npc", "player", "world", "ui", "main"]
+	var names := ["util", "rig", "lang", "dialog", "fx", "manifest", "mapdata", "door", "sfx", "car", "npc", "player", "wb_basic", "wb_land", "world", "ui", "main"]
 	var bad: Array = []
 	for n in names:
 		var s = load("res://%s.gd" % n)
