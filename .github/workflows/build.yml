@@ -14,17 +14,23 @@ jobs:
       GODOT_VERSION: "4.3"
     steps:
       - uses: actions/checkout@v4
+      - name: Cache signing key
+        uses: actions/cache@v4
+        with:
+          path: ks
+          key: debug-keystore-v1
       - name: Setup
         run: |
           mkdir -p ~/.local/share/godot/export_templates
           mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
           if [ -d /root/.config/godot ]; then mkdir -p ~/.config/godot && cp -r /root/.config/godot/. ~/.config/godot/; fi
-          keytool -genkey -v -keystore /tmp/debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p ks
+          if [ ! -f ks/debug.keystore ]; then keytool -genkey -v -keystore ks/debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"; fi
       - name: Import
         run: godot --headless --import || true
       - name: Export APK
         env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /tmp/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/ks/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |

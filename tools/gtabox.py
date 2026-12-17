@@ -257,8 +257,16 @@ def install(cfg):
     def hook(n, bs, total):
         if total > 0:
             print(f"\r{min(100, n*bs*100//total)}%", end="", flush=True)
-    urllib.request.urlretrieve(a["browser_download_url"], dest, hook)
-    print("\nTersimpan:", dest)
+    for attempt in range(3):
+        urllib.request.urlretrieve(a["browser_download_url"], dest, hook)
+        size = os.path.getsize(dest)
+        if size == a.get("size", size):
+            break
+        print(f"\nUnduhan belum utuh ({size} dari {a['size']} byte), coba lagi...")
+    else:
+        print("Gagal mengunduh APK secara utuh. Coba lagi dengan WiFi.")
+        return
+    print("\nTersimpan:", dest, f"({os.path.getsize(dest)//1048576} MB, utuh)")
     subprocess.run(["termux-open", "--content-type", "application/vnd.android.package-archive", dest])
 
 
