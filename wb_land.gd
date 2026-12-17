@@ -5,7 +5,7 @@ const P = 60.0
 var main
 var b
 
-func _npc_at(par: Node3D, pos: Vector3, nm: String, shirt: Color, gid := "", shopid := "", store := "") -> Node:
+func _npc_at(par, pos, nm, shirt, gid = "", shopid = "", store = ""):
 	var n = load("res://npc.gd").new()
 	n.main = main
 	n.gid = gid
@@ -20,7 +20,7 @@ func _npc_at(par: Node3D, pos: Vector3, nm: String, shirt: Color, gid := "", sho
 	n.position = pos
 	return n
 
-func _landmark(id: String, c: Vector3, par: Node3D, rng: RandomNumberGenerator) -> void:
+func _landmark(id, c, par, rng):
 	var lb = Label3D.new()
 	lb.text = Lang.t("lm_" + id)
 	lb.font_size = 64
@@ -121,7 +121,7 @@ func _landmark(id: String, c: Vector3, par: Node3D, rng: RandomNumberGenerator) 
 			Util.box(par, c + Vector3(0, 8, -6), Vector3(9, 4, 9), Color(0.75, 0.78, 0.85), true)
 	_npc_at(par, c + Vector3(3, 1.0, gz), Dlg.pick_name(), Color(1, 0.85, 0.1), id)
 
-func _atm(par: Node3D, pos: Vector3, id: String) -> void:
+func _atm(par, pos, id):
 	var n = Node3D.new()
 	par.add_child(n)
 	n.position = pos
@@ -131,7 +131,7 @@ func _atm(par: Node3D, pos: Vector3, id: String) -> void:
 	Util.box(n, Vector3(0, 1.4, 0.31), Vector3(0.6, 0.4, 0.02), Color(0.3, 1.0, 0.6))
 	Util.box(n, Vector3(0, 1.9, 0), Vector3(0.9, 0.2, 0.6), Color(0.1, 0.4, 0.8))
 
-func _store(id: String, c: Vector3, par: Node3D, food: bool) -> void:
+func _store(id, c, par, food):
 	var f = c + Vector3(0, 0, 8)
 	var W_ = 22.0
 	var D = 18.0

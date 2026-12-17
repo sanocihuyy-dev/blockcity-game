@@ -1,25 +1,25 @@
 extends Node3D
 
-const P := 60.0
-const CH := 2
-const ROAD := 14.0
+const P = 60.0
+const CH = 2
+const ROAD = 14.0
 var main
 var player
 var W = 80
 var H = 56
-var rows: Array = []
-var hr: Array = []
-var vr: Array = []
+var rows = []
+var hr = []
+var vr = []
 var LM = {}
 var chunks = {}
-var queue: Array = []
+var queue = []
 var radius = 1
 var t_up = 0.0
 var npc_target = 10
 var car_target = 6
 var kit_density = 0.25
 var last_safe = Vector3(0, 2, 0)
-var map_tex: ImageTexture
+var map_tex
 var b
 var lnd
 
@@ -48,7 +48,7 @@ func _ground(t):
 		return ["grass", Color(0.5, 0.65, 0.5)]
 	return ["grass", Color(1, 1, 1)]
 
-func load_map() -> void:
+func load_map():
 	b = load("res://wb_basic.gd").new()
 	lnd = load("res://wb_land.gd").new()
 	lnd.main = main
@@ -64,63 +64,63 @@ func load_map() -> void:
 	var img = Image.create(W, H, false, Image.FORMAT_RGB8)
 	for y in H:
 		for x in W:
-			var col: Color = cols.get(rows[y][x], Color.BLACK)
+			var col = cols.get(rows[y][x], Color.BLACK)
 			if hr[y][x] == "1" or vr[y][x] == "1":
 				col = col.lerp(Color(0.12, 0.12, 0.15), 0.55)
 			img.set_pixel(x, y, col)
 	map_tex = ImageTexture.create_from_image(img)
 
-func terrain(i: int, j: int) -> String:
+func terrain(i, j):
 	var mx = i + W / 2
 	var mz = j + H / 2
 	if mx < 0 or mx >= W or mz < 0 or mz >= H:
 		return "~"
 	return rows[mz][mx]
 
-func _hr(i: int, j: int) -> bool:
+func _hr(i, j):
 	var mx = i + W / 2
 	var mz = j + H / 2
 	return mx >= 0 and mx < W and mz >= 0 and mz < H and hr[mz][mx] == "1"
 
-func _vr(i: int, j: int) -> bool:
+func _vr(i, j):
 	var mx = i + W / 2
 	var mz = j + H / 2
 	return mx >= 0 and mx < W and mz >= 0 and mz < H and vr[mz][mx] == "1"
 
-func lm_pos(id: String) -> Vector3:
-	var c: Vector2i = LM[id]["c"]
+func lm_pos(id):
+	var c = LM[id]["c"]
 	return Vector3(c.x * P, 0, c.y * P)
 
-func start_pos() -> Vector3:
+func start_pos():
 	return lm_pos("plaza") + Vector3(0, 1.0, 30)
 
-func _lm_at(i: int, j: int) -> String:
+func _lm_at(i, j):
 	for id in LM:
 		if LM[id]["c"] == Vector2i(i, j):
 			return id
 	return ""
 
-func _ci(v: float) -> int:
+func _ci(v):
 	return floori(v / P + 0.5)
 
-func _ck(x: float, z: float) -> Vector2i:
+func _ck(x, z):
 	return Vector2i(floori(float(_ci(x)) / CH), floori(float(_ci(z)) / CH))
 
-func clamp_pos(p: Vector3) -> Vector3:
+func clamp_pos(p):
 	var x0 = -(W / 2) * P - 20.0
 	var x1 = (W / 2 - 1) * P + 20.0
 	var z0 = -(H / 2) * P - 20.0
 	var z1 = (H / 2 - 1) * P + 20.0
 	return Vector3(clampf(p.x, x0, x1), p.y, clampf(p.z, z0, z1))
 
-func load_now() -> void:
+func load_now():
 	_update_chunks()
 	while not queue.is_empty():
-		var k: Vector2i = queue.pop_front()
+		var k = queue.pop_front()
 		if not chunks.has(k):
 			_gen_chunk(k)
 
-func start() -> void:
+func start():
 	load_now()
 	var j = 0
 	for kd in ["sedan", "sport", "suv", "taxi"]:
@@ -129,23 +129,23 @@ func start() -> void:
 	for i in 10:
 		_update_actors()
 
-func _process(delta: float) -> void:
+func _process(delta):
 	t_up -= delta
 	if t_up <= 0.0:
 		t_up = 0.4
 		_update_chunks()
 		_update_actors()
 		var b = player.car if player.car else player
-		var p: Vector3 = b.global_position
+		var p = b.global_position
 		var tt = terrain(_ci(p.x), _ci(p.z))
 		if tt != "~" and tt != "r" and p.y > 0.0 and p.y < 3.0:
 			last_safe = Vector3(p.x, 1.8, p.z)
 	if not queue.is_empty():
-		var k: Vector2i = queue.pop_front()
+		var k = queue.pop_front()
 		if not chunks.has(k):
 			_gen_chunk(k)
 
-func _chunk_ok(k: Vector2i) -> bool:
+func _chunk_ok(k):
 	for a in CH:
 		for b in CH:
 			var i = k.x * CH + a
@@ -156,7 +156,7 @@ func _chunk_ok(k: Vector2i) -> bool:
 				return true
 	return false
 
-func _update_chunks() -> void:
+func _update_chunks():
 	var pc = _ck(player.global_position.x, player.global_position.z)
 	var need = {}
 	for dx in range(-radius, radius + 1):
@@ -172,7 +172,7 @@ func _update_chunks() -> void:
 			chunks.erase(k)
 	queue.sort_custom(func(a, b): return (a - pc).length_squared() < (b - pc).length_squared())
 
-func _gen_chunk(k: Vector2i) -> void:
+func _gen_chunk(k):
 	var node = Node3D.new()
 	add_child(node)
 	chunks[k] = node
@@ -185,7 +185,7 @@ func _gen_chunk(k: Vector2i) -> void:
 			if mx >= 0 and mx < W and mz >= 0 and mz < H:
 				_cell(i, j, node)
 
-func _cell(i: int, j: int, par: Node3D) -> void:
+func _cell(i, j, par):
 	var c = Vector3(i * P, 0, j * P)
 	var t = terrain(i, j)
 	var rng = RandomNumberGenerator.new()
@@ -266,7 +266,7 @@ func _cell(i: int, j: int, par: Node3D) -> void:
 		"A":
 			Util.box(par, c + Vector3(0, 0.1, 0), Vector3(P - 6, 0.04, 2.5), Color(0.95, 0.95, 0.95))
 
-func spawn_cop(pos: Vector3):
+func spawn_cop(pos):
 	var n = load("res://npc.gd").new()
 	n.main = main
 	n.cop = true
@@ -276,7 +276,7 @@ func spawn_cop(pos: Vector3):
 	n.position = pos
 	return n
 
-func spawn_car(kind: String, pos: Vector3, yaw: float):
+func spawn_car(kind, pos, yaw):
 	var c = load("res://car.gd").new()
 	c.setup(kind, Color.from_hsv(randf(), 0.7, 0.85))
 	add_child(c)
@@ -285,7 +285,7 @@ func spawn_car(kind: String, pos: Vector3, yaw: float):
 	c.add_to_group("cars")
 	return c
 
-func spawn_npc(pos: Vector3) -> void:
+func spawn_npc(pos):
 	var n = load("res://npc.gd").new()
 	n.main = main
 	n.shirt = Color.from_hsv(randf(), 0.6, 0.8)
@@ -295,7 +295,7 @@ func spawn_npc(pos: Vector3) -> void:
 	add_child(n)
 	n.position = pos
 
-func road_pos(center: Vector3, rmin: float, rmax: float):
+func road_pos(center, rmin, rmax):
 	for t in 25:
 		var a = randf() * TAU
 		var d = randf_range(rmin, rmax)
@@ -317,8 +317,8 @@ func road_pos(center: Vector3, rmin: float, rmax: float):
 			return {"pos": Vector3(lane2, 1.4, z), "yaw": PI if s > 0 else 0.0, "dir": Vector3(0, 0, s), "lane": lane2}
 	return null
 
-func _update_actors() -> void:
-	var pp: Vector3 = player.global_position
+func _update_actors():
+	var pp = player.global_position
 	var lim = radius * P * CH * 0.9
 	var nc = 0
 	for n in get_tree().get_nodes_in_group("npcs"):

@@ -103,6 +103,8 @@ func _analyze(path: String) -> String:
 		out += "  TOP PART (vars/consts) has an error.\n"
 		out += _bisect_head(lines, head_end, stubs)
 		return out
+	var full_ok := _ok("\n".join(lines))
+	out += "  Full file test in game: " + ("OK" if full_ok else "FAILS") + "\n"
 	var found := false
 	for k in starts.size():
 		var s: int = starts[k]
@@ -113,9 +115,30 @@ func _analyze(path: String) -> String:
 			found = true
 			out += "  FUNCTION: %s (line %d)\n" % [_fname(lines[s]), s + 1]
 			out += _bisect_fn(head, stubs, k, lines, s, e)
+	# putaran 2: tipe kembalian dipertahankan (bool/int/float/String/void)
+	for k in starts.size():
+		var s2: int = starts[k]
+		var e2: int = starts[k + 1] if k + 1 < starts.size() else lines.size()
+		var typed: Array = []
+		for s in starts:
+			typed.append(_typed_stub(lines[s]))
+		typed[k] = lines[s2] + "\n" + "\n".join(lines.slice(s2 + 1, e2))
+		if not _ok(head + "\n" + _join(typed)):
+			found = true
+			out += "  TYPE/RETURN problem in function: %s (line %d)\n" % [_fname(lines[s2]), s2 + 1]
 	if not found:
-		out += "  Each part is OK alone (maybe duplicate names or a type problem across functions).\n"
+		out += "  Every function is OK alone; problem is in the combination.\n"
 	return out
+
+func _typed_stub(sig: String) -> String:
+	var i := sig.rfind("->")
+	if i < 0:
+		return sig + "\n\tpass"
+	var t := sig.substr(i + 2).replace(":", "").strip_edges()
+	var body := {"void": "pass", "bool": "return false", "int": "return 0", "float": "return 0.0", "String": "return \"\""}
+	if body.has(t):
+		return sig + "\n\t" + body[t]
+	return _strip(sig) + "\n\tpass"
 
 func _cont(l: String) -> bool:
 	var t := l.strip_edges()
